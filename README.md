@@ -4,7 +4,7 @@ A real-time chess game where pieces move simultaneously without turns, featuring
 
 ## 🎮 Play Now
 You can play the game directly in your browser:
-**[https://mahmoud968.github.io/TempoChess/](https://mahmoud968.github.io/TempoChess/)**
+**[\(https://mahmoud968.github.io/TempoChess-V.2/)](https://mahmoud968.github.io/TempoChess-V.2/)**
 
 ## 🕹️ Rules of the Game
 - **No Turns:** Both sides can move their pieces at any time.
