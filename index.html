@@ -1,0 +1,3169 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tempo — Real-Time Chess</title>
+  <meta name="description" content="Tempo — Turnless real-time chess with an independent 5-second cooldown per piece. Capture the King to win." />
+  <meta property="og:title" content="Tempo — Real-Time Chess" />
+  <meta property="og:description" content="Tempo — Turnless real-time chess with an independent 5-second cooldown per piece. Capture the King to win." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- ✅ CSP صارم: لا inline scripts/styles، لا اتصالات خارجية غير PeerJS STUN -->
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'none';
+             script-src 'self' https://unpkg.com;
+             style-src 'self';
+             img-src 'self' data:;
+             connect-src 'self' wss://0.peerjs.com wss://*.peerjs.com https://0.peerjs.com https://*.peerjs.com;
+             font-src 'self';
+             base-uri 'none';
+             form-action 'none';
+             frame-ancestors 'none';
+             object-src 'none';" />
+
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Ccircle cx='100' cy='100' r='95' fill='%2316213e' stroke='%23c9a227' stroke-width='6'/%3E%3Cpath d='M65 50 H135 L100 100 L135 150 H65 L100 100 Z' fill='%23f6c667'/%3E%3C/svg%3E" />
+
+  <!-- ✅ PeerJS مع SRI (احسب الـ hash بنفسك عبر: curl -s https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js | openssl dgst -sha384 -binary | openssl base64 -A) -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"
+    integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR"
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"></script>
+
+  <!-- ✅ استايل خارجي -->
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- ... كل جسم HTML من الأصل بدون تغيير ... -->
+
+  <!-- ✅ تحميل اللعبة كـ ES module -->
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
+  <body>
+    <div class="app-shell">
+      <!-- الشريط العلوي -->
+      <header class="top-header">
+        <div class="brand-lockup">
+          <svg
+            class="brand-logo"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 200 200"
+            width="38"
+            height="38"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="tempo-bg-header" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#1a1a2e" />
+                <stop offset="100%" stop-color="#16213e" />
+              </linearGradient>
+              <linearGradient id="tempo-gold-header" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f6c667" />
+                <stop offset="100%" stop-color="#c9a227" />
+              </linearGradient>
+            </defs>
+            <circle
+              cx="100"
+              cy="100"
+              r="95"
+              fill="url(#tempo-bg-header)"
+              stroke="url(#tempo-gold-header)"
+              stroke-width="3"
+            />
+            <path
+              d="M65 50 H135 L100 100 L135 150 H65 L100 100 Z"
+              fill="url(#tempo-gold-header)"
+            />
+            <line
+              x1="60"
+              y1="50"
+              x2="140"
+              y2="50"
+              stroke="#1a1a2e"
+              stroke-width="5"
+              stroke-linecap="round"
+            />
+            <line
+              x1="60"
+              y1="150"
+              x2="140"
+              y2="150"
+              stroke="#1a1a2e"
+              stroke-width="5"
+              stroke-linecap="round"
+            />
+            <circle cx="100" cy="100" r="4" fill="#1a1a2e" />
+          </svg>
+          <h1 id="brandTitle" class="brand-title">Tempo</h1>
+        </div>
+        <div class="header-actions">
+          <a
+            id="aboutLinkBtn"
+            class="btn btn-secondary"
+            href="about.html?lang=en"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="About Tempo Chess"
+          >
+            ℹ️ About
+          </a>
+          <button
+            type="button"
+            id="langToggleBtn"
+            class="btn btn-secondary"
+            aria-label="التبديل إلى العربية"
+          >
+            العربية
+          </button>
+          <button
+            type="button"
+            id="soundToggleBtn"
+            class="btn btn-secondary"
+            aria-pressed="true"
+          >
+            Sound: On
+          </button>
+          <button type="button" id="restartBtn" class="btn btn-primary">
+            Restart
+          </button>
+        </div>
+      </header>
+
+      <!-- ساحة اللعب ولوحة المعلومات -->
+      <main class="arena-layout">
+        <!-- الرقعة -->
+        <section id="boardStage" class="board-stage" aria-label="Chessboard">
+          <div class="board-frame">
+            <div class="board-grid-wrap">
+              <div class="rank-labels" aria-hidden="true">
+                <span>8</span>
+                <span>7</span>
+                <span>6</span>
+                <span>5</span>
+                <span>4</span>
+                <span>3</span>
+                <span>2</span>
+                <span>1</span>
+              </div>
+
+              <div
+                id="chessboard"
+                class="chessboard"
+                role="grid"
+                aria-label="8 by 8 chessboard"
+              ></div>
+
+              <canvas
+                id="particleCanvas"
+                class="particle-canvas"
+                aria-hidden="true"
+              ></canvas>
+
+              <div class="file-labels" aria-hidden="true">
+                <span>a</span>
+                <span>b</span>
+                <span>c</span>
+                <span>d</span>
+                <span>e</span>
+                <span>f</span>
+                <span>g</span>
+                <span>h</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- لوحة الحالة والمعلومات -->
+        <aside id="hudPanel" class="hud-panel" aria-label="Match info">
+          <!-- اختيار وضع اللعب والصعوبة (AI / Online / 2P) -->
+          <div class="hud-section hud-mode">
+            <span class="hud-label" data-i18n="gameModeLabel">Game Mode</span>
+            <div
+              id="hudModeGroup"
+              class="segmented-group cols-3"
+              role="group"
+              aria-label="Select game mode"
+            >
+              <button
+                type="button"
+                class="seg-btn active"
+                data-hud-mode="ai"
+                data-i18n="modeAiShort"
+              >
+                vs Computer
+              </button>
+              <button
+                type="button"
+                class="seg-btn"
+                data-hud-mode="online"
+                data-i18n="modeOnlineShort"
+              >
+                Online
+              </button>
+              <button
+                type="button"
+                class="seg-btn"
+                data-hud-mode="pvp"
+                data-i18n="modePvpShort"
+              >
+                Local 2P
+              </button>
+            </div>
+
+            <div id="hudDifficultyWrap" class="field-group">
+              <span class="hud-label" data-i18n="difficultyLabel">Difficulty</span>
+              <div
+                id="hudDiffGroup"
+                class="segmented-group cols-3"
+                role="group"
+                aria-label="Computer difficulty"
+              >
+                <button
+                  type="button"
+                  class="seg-btn"
+                  data-hud-diff="easy"
+                  data-i18n="diffEasy"
+                >
+                  Easy
+                </button>
+                <button
+                  type="button"
+                  class="seg-btn active"
+                  data-hud-diff="medium"
+                  data-i18n="diffMedium"
+                >
+                  Medium
+                </button>
+                <button
+                  type="button"
+                  class="seg-btn"
+                  data-hud-diff="hard"
+                  data-i18n="diffHard"
+                >
+                  Hard
+                </button>
+              </div>
+            </div>
+
+            <div id="hudOnlineWrap" class="hud-online-card is-hidden">
+              <div class="conn-row">
+                <span class="hud-label" data-i18n="connectionLabel">Connection</span>
+                <span id="hudConnBadge" class="conn-badge is-disconnected">
+                  <span class="conn-dot" aria-hidden="true"></span>
+                  <span id="hudConnBadgeText">Disconnected</span>
+                </span>
+              </div>
+              <div class="status-row">
+                <span class="hud-label" data-i18n="roomCodeLabel">Room Code</span>
+                <span id="hudRoomCode" class="coord-val">—</span>
+              </div>
+              <div class="status-row">
+                <span class="hud-label" data-i18n="yourColorLabel">Your Side</span>
+                <span id="hudMyColor" class="coord-val">—</span>
+              </div>
+              <button
+                type="button"
+                id="hudOpenLobbyBtn"
+                class="btn btn-secondary btn-compact"
+                data-i18n="roomLobbyBtn"
+              >
+                Room / Reconnect
+              </button>
+            </div>
+          </div>
+
+          <div class="hud-divider"></div>
+
+          <div class="hud-section hud-status">
+            <div class="status-row">
+              <span class="hud-label" data-i18n="gameStatusLabel">Game Status</span>
+              <button
+                type="button"
+                id="gameStatusBtn"
+                class="status-value status-toggle-btn is-playing"
+                aria-pressed="false"
+                disabled
+              >
+                Playing ⏸️
+              </button>
+            </div>
+            <div id="aiThinkingRow" class="status-row">
+              <span class="hud-label" data-i18n="opponentLabel">Opponent (Black)</span>
+              <span id="aiThinkingText" class="ai-thinking-text">Computer is thinking...</span>
+            </div>
+            <div class="status-row">
+              <span class="hud-label" data-i18n="cooldownLabel">Piece Cooldown</span>
+              <span class="coord-val" data-i18n="cooldownValue">5.0 sec</span>
+            </div>
+          </div>
+
+          <div class="hud-divider"></div>
+
+          <div class="hud-section hud-counts">
+            <span class="hud-label" data-i18n="remainingLabel">Remaining Pieces</span>
+            <div class="counts-grid">
+              <div class="count-card">
+                <div class="count-head">
+                  <span class="swatch swatch-white" aria-hidden="true"></span>
+                  <span data-i18n="whiteLabel">White</span>
+                </div>
+                <div id="whiteCount" class="count-number">16</div>
+              </div>
+
+              <div class="count-card">
+                <div class="count-head">
+                  <span class="swatch swatch-black" aria-hidden="true"></span>
+                  <span data-i18n="blackLabel">Black</span>
+                </div>
+                <div id="blackCount" class="count-number">16</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-divider"></div>
+
+          <div class="hud-section hud-selection">
+            <span class="hud-label" data-i18n="selectedLabel">Selected Pieces</span>
+            <div class="selection-hint">
+              <div class="selection-line">
+                <span data-i18n="whiteSelectedLabel">White Selected</span>
+                <span id="whiteSelectionLabel" class="coord-val">—</span>
+              </div>
+              <div class="selection-line">
+                <span data-i18n="blackSelectedLabel">Black Selected</span>
+                <span id="blackSelectionLabel" class="coord-val">—</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-divider"></div>
+
+          <div class="hud-section hud-rules">
+            <span class="hud-label" data-i18n="rulesTitle">Real-Time Rules</span>
+            <ul class="rules-list">
+              <li>
+                <span class="rule-bullet">·</span>
+                <span data-i18n="rule1"
+                  >No turns: both players can move their pieces simultaneously at any moment.</span
+                >
+              </li>
+              <li>
+                <span class="rule-bullet">·</span>
+                <span data-i18n="rule2"
+                  >After moving, each piece enters an independent 5-second cooldown before it can move again.</span
+                >
+              </li>
+              <li>
+                <span class="rule-bullet">·</span>
+                <span data-i18n="rule3"
+                  >No check, checkmate, castling, en passant, or pawn promotion.</span
+                >
+              </li>
+              <li>
+                <span class="rule-bullet">·</span>
+                <span data-i18n="rule4">Capture the opponent's King to win immediately.</span>
+              </li>
+            </ul>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <!-- شاشة البداية: اختيار الوضع ومستوى الصعوبة -->
+    <div
+      id="startBackdrop"
+      class="victory-backdrop visible"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="startTitle"
+    >
+      <div class="victory-modal start-modal">
+        <div class="start-header">
+          <svg
+            id="startLogo"
+            class="start-logo"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 200 200"
+            width="84"
+            height="84"
+            aria-label="Tempo Logo"
+          >
+            <defs>
+              <linearGradient id="tempo-bg-start" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#1a1a2e" />
+                <stop offset="100%" stop-color="#16213e" />
+              </linearGradient>
+              <linearGradient id="tempo-gold-start" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f6c667" />
+                <stop offset="100%" stop-color="#c9a227" />
+              </linearGradient>
+            </defs>
+            <circle
+              cx="100"
+              cy="100"
+              r="95"
+              fill="url(#tempo-bg-start)"
+              stroke="url(#tempo-gold-start)"
+              stroke-width="3"
+            />
+            <path
+              d="M65 50 H135 L100 100 L135 150 H65 L100 100 Z"
+              fill="url(#tempo-gold-start)"
+            />
+            <line
+              x1="60"
+              y1="50"
+              x2="140"
+              y2="50"
+              stroke="#1a1a2e"
+              stroke-width="5"
+              stroke-linecap="round"
+            />
+            <line
+              x1="60"
+              y1="150"
+              x2="140"
+              y2="150"
+              stroke="#1a1a2e"
+              stroke-width="5"
+              stroke-linecap="round"
+            />
+            <circle cx="100" cy="100" r="4" fill="#1a1a2e" />
+          </svg>
+          <h2 id="startTitle" class="victory-title">Tempo</h2>
+          <p class="victory-subtitle" data-i18n="startSubtitle">
+            You always play White — move freely anytime and capture the King to win.
+          </p>
+        </div>
+
+        <div class="field-group">
+          <span class="hud-label" data-i18n="chooseModeLabel">Choose Game Mode</span>
+          <div
+            id="startModeGroup"
+            class="segmented-group cols-3"
+            role="group"
+            aria-label="Game mode"
+          >
+            <button
+              type="button"
+              class="seg-btn active"
+              data-start-mode="ai"
+              data-i18n="modeAiFull"
+            >
+              vs Computer
+            </button>
+            <button
+              type="button"
+              class="seg-btn"
+              data-start-mode="online"
+              data-i18n="modeOnlineFull"
+            >
+              Online Friend
+            </button>
+            <button
+              type="button"
+              class="seg-btn"
+              data-start-mode="pvp"
+              data-i18n="modePvpFull"
+            >
+              Local 2P
+            </button>
+          </div>
+        </div>
+
+        <div id="startDifficultyWrap" class="field-group">
+          <span class="hud-label" data-i18n="difficultyLabel">Difficulty</span>
+          <div
+            id="startDiffGroup"
+            class="segmented-group cols-3"
+            role="group"
+            aria-label="Difficulty"
+          >
+            <button
+              type="button"
+              class="seg-btn"
+              data-start-diff="easy"
+              data-i18n="diffEasy"
+            >
+              Easy
+            </button>
+            <button
+              type="button"
+              class="seg-btn active"
+              data-start-diff="medium"
+              data-i18n="diffMedium"
+            >
+              Medium
+            </button>
+            <button
+              type="button"
+              class="seg-btn"
+              data-start-diff="hard"
+              data-i18n="diffHard"
+            >
+              Hard
+            </button>
+          </div>
+        </div>
+
+        <div id="startOnlineWrap" class="online-panel is-hidden">
+          <div class="conn-row">
+            <span class="hud-label" data-i18n="onlineLobbyTitle">Online Room</span>
+            <span id="startConnBadge" class="conn-badge is-disconnected">
+              <span class="conn-dot" aria-hidden="true"></span>
+              <span id="startConnBadgeText">Disconnected</span>
+            </span>
+          </div>
+
+          <p id="startOnlineStatusText" class="online-status-text">
+            Create a room and share the code, or enter a friend's code to join.
+          </p>
+
+          <button
+            type="button"
+            id="createRoomBtn"
+            class="btn btn-primary"
+            data-i18n="createRoomBtn"
+          >
+            Create Room
+          </button>
+
+          <div id="hostRoomBox" class="room-code-box is-hidden">
+            <span id="roomCodeDisplay" class="room-code-value">-----</span>
+            <button
+              type="button"
+              id="copyRoomCodeBtn"
+              class="btn btn-secondary btn-compact"
+              data-i18n="copyCodeBtn"
+            >
+              Copy
+            </button>
+          </div>
+
+          <div class="online-or-divider">
+            <span data-i18n="orDivider">OR</span>
+          </div>
+
+          <div class="join-row">
+            <input
+              type="text"
+              id="joinCodeInput"
+              class="room-input"
+              maxlength="6"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              placeholder="Enter room code"
+            />
+            <button
+              type="button"
+              id="joinRoomBtn"
+              class="btn btn-secondary"
+              data-i18n="joinRoomBtn"
+            >
+              Join
+            </button>
+          </div>
+
+          <p id="onlineErrorText" class="online-error-text" aria-live="polite"></p>
+        </div>
+
+        <button
+          type="button"
+          id="startGameBtn"
+          class="btn btn-primary"
+          data-i18n="startGameBtn"
+        >
+          Start Game
+        </button>
+      </div>
+    </div>
+
+    <!-- نافذة الفوز عند أكل الملك -->
+    <div
+      id="victoryBackdrop"
+      class="victory-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="victoryTitle"
+    >
+      <div class="victory-modal">
+        <div id="victoryIcon" class="victory-crown" aria-hidden="true"></div>
+        <h2 id="victoryTitle" class="victory-title">White Wins</h2>
+        <p id="victorySubtitle" class="victory-subtitle">
+          The Black King has been captured. Victory for White!
+        </p>
+        <div class="victory-actions">
+          <button
+            type="button"
+            id="victoryRestartBtn"
+            class="btn btn-primary"
+            data-i18n="playAgainBtn"
+          >
+            Play Again
+          </button>
+          <button
+            type="button"
+            id="victoryCloseBtn"
+            class="btn btn-secondary"
+            data-i18n="viewBoardBtn"
+          >
+            View Board
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        // =========================================================
+        // الثوابت والمتغيرات العامة للحالة (In-Memory State Only)
+        // =========================================================
+        const BOARD_SIZE = 8;
+        const COOLDOWN_MS = 5000;
+        const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
+
+        /** مصفوفة 8x8: كل خانة إما null أو { type, color, cooldownEndTime } */
+        let board = [];
+
+        /** تحديد مستقل لكل لون لدعم اللعب السريع والمتزامن على نفس الجهاز */
+        let selectedByColor = {
+          white: null, // { row, col } | null
+          black: null, // { row, col } | null
+        };
+        let lastSelectedColor = null;
+
+        /** آخر نقلة منفذة لإبرازها بصرياً */
+        let lastMove = null; // { fromRow, fromCol, toRow, toCol } | null
+
+        /** حالة انتهاء اللعبة */
+        let gameOver = false;
+        let winner = null; // 'white' | 'black' | null
+
+        /** مراجع عناصر DOM للرقعة لعدم إعادة إنشائها 60 مرة بالثانية */
+        let squareElements = [];
+        let animationFrameId = null;
+        let renderedBoardFlipped = null;
+
+        /** معرّف فريد لكل قطعة لدعم أنيميشن FLIP وحالات الإيقاف والجزيئات */
+        let nextPieceId = 1;
+        let isPaused = false;
+        let pauseStartTime = 0;
+        let captureLayerEl = null;
+        let pauseOverlayEl = null;
+
+        /** حالة نظام الجزيئات (Canvas Particles) */
+        const MAX_PARTICLES = 100;
+        let particles = [];
+        let particleRafId = null;
+        let lastParticleFrameTime = 0;
+
+        /** إعدادات وضع اللعب ضد الكمبيوتر (AI State) */
+        let gameMode = "ai"; // 'ai' | 'online' | 'pvp'
+        let aiDifficulty = "medium"; // 'easy' | 'medium' | 'hard'
+        let gameStarted = false;
+        let aiIntervalId = null;
+        let aiNextActionTime = 0;
+
+        /** إعدادات اللعب أونلاين (PeerJS Host/Guest State) */
+        const PEER_ID_PREFIX = "tempo-chess-";
+        const ROOM_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+        let peerInstance = null;
+        let onlineConn = null;
+        let onlineRole = null; // 'host' | 'guest' | null
+        let onlineRoomCode = "";
+        let onlineStatus = "disconnected"; // 'disconnected' | 'creating' | 'waiting' | 'connecting' | 'connected'
+        let onlineErrorKey = "";
+        let onlineConnectTimeoutId = null;
+        let roomCodeCopied = false;
+
+        /** إعدادات الصوت عبر Web Audio API */
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        /** اللغة الحالية للواجهة (الافتراضي: الإنجليزية) */
+        let currentLang = "en";
+        let aiHasReadyMoves = true;
+
+        const TRANSLATIONS = {
+          en: {
+            dir: "ltr",
+            pageTitle: "Tempo — Real-Time Chess",
+            pageDesc:
+              "Tempo — Turnless real-time chess with an independent 5-second cooldown per piece. Capture the King to win.",
+            brandName: "Tempo",
+            aboutText: "ℹ️ About",
+            aboutAria: "About Tempo Chess",
+            langToggleText: "العربية",
+            langToggleAria: "Switch to Arabic",
+            soundOn: "Sound: On",
+            soundOff: "Sound: Off",
+            restartBtn: "Restart",
+            boardStageAria: "Chessboard",
+            chessboardAria: "8 by 8 chessboard",
+            squarePrefix: "Square",
+            hudAria: "Match info",
+            gameModeLabel: "Game Mode",
+            hudModeGroupAria: "Select game mode",
+            modeAiShort: "vs Computer",
+            modeOnlineShort: "Online",
+            modePvpShort: "Local 2P",
+            difficultyLabel: "Difficulty",
+            hudDiffGroupAria: "Computer difficulty",
+            diffEasy: "Easy",
+            diffMedium: "Medium",
+            diffHard: "Hard",
+            gameStatusLabel: "Game Status",
+            statusPlaying: "Playing ⏸️",
+            statusPaused: "Paused ▶️",
+            statusEndedWhite: "Ended · White Won",
+            statusEndedBlack: "Ended · Black Won",
+            pauseOverlay: "Paused ⏸️",
+            opponentLabel: "Opponent (Black)",
+            aiThinking: "Computer is thinking...",
+            aiWaiting: "Waiting for pieces...",
+            cooldownLabel: "Piece Cooldown",
+            cooldownValue: "5.0 sec",
+            remainingLabel: "Remaining Pieces",
+            whiteLabel: "White",
+            blackLabel: "Black",
+            selectedLabel: "Selected Pieces",
+            whiteSelectedLabel: "White Selected",
+            blackSelectedLabel: "Black Selected",
+            computerAiLabel: "Computer (AI)",
+            friendOnlineLabel: "Friend (Online)",
+            rulesTitle: "Real-Time Rules",
+            rule1:
+              "No turns: both players can move their pieces simultaneously at any moment.",
+            rule2:
+              "After moving, each piece enters an independent 5-second cooldown before it can move again.",
+            rule3: "No check, checkmate, castling, en passant, or pawn promotion.",
+            rule4: "Capture the opponent's King to win immediately.",
+            startLogoAria: "Tempo Logo",
+            startTitle: "Tempo",
+            startSubtitle:
+              "You always play White — move freely anytime and capture the King to win.",
+            startSubtitleOnline:
+              "Play live with a friend — Host plays White, Guest plays Black.",
+            chooseModeLabel: "Choose Game Mode",
+            startModeGroupAria: "Game mode",
+            modeAiFull: "vs Computer",
+            modeOnlineFull: "Online Friend",
+            modePvpFull: "Local 2P",
+            startDiffGroupAria: "Difficulty",
+            startGameBtn: "Start Game",
+            onlineLobbyTitle: "Online Room",
+            connConnected: "Connected",
+            connWaiting: "Waiting...",
+            connConnecting: "Connecting...",
+            connDisconnected: "Disconnected",
+            onlinePromptIdle:
+              "Create a room and share the code, or enter a friend's code to join.",
+            onlineStatusCreating: "Creating room...",
+            onlineStatusWaiting: "Waiting for a friend to join...",
+            onlineStatusConnecting: "Connecting to room...",
+            onlineStatusConnected: "Connected! Starting match...",
+            createRoomBtn: "Create Room",
+            copyCodeBtn: "Copy",
+            copiedCodeBtn: "Copied!",
+            orDivider: "OR",
+            joinCodePlaceholder: "Enter room code",
+            joinRoomBtn: "Join",
+            connectionLabel: "Connection",
+            roomCodeLabel: "Room Code",
+            yourColorLabel: "Your Side",
+            sideHostWhite: "White (Host)",
+            sideGuestBlack: "Black (Guest)",
+            roomLobbyBtn: "Room / Reconnect",
+            errPeerUnavailable: "PeerJS failed to load. Check your connection.",
+            errInvalidCode: "Enter a valid 4–6 character room code.",
+            errRoomNotFound: "Room not found or Host is offline.",
+            errNetwork: "Connection error. Please try again.",
+            errFriendLeft: "Your friend disconnected from the room.",
+            victoryWhiteTitle: "White Wins",
+            victoryBlackTitle: "Black Wins",
+            victoryWhiteSubtitle:
+              "The Black King has been captured. Victory for White!",
+            victoryBlackSubtitle:
+              "The White King has been captured. Victory for Black!",
+            victoryOnlineWinTitle: "You Win!",
+            victoryOnlineLoseTitle: "You Lose",
+            victoryOnlineWinSubtitle:
+              "You captured the opponent's King and won the match!",
+            victoryOnlineLoseSubtitle:
+              "Your King was captured. Better luck next round!",
+            playAgainBtn: "Play Again",
+            viewBoardBtn: "View Board",
+          },
+          ar: {
+            dir: "rtl",
+            pageTitle: "تيمبو | Tempo — شطرنج الوقت الحقيقي",
+            pageDesc:
+              "تيمبو (Tempo) — لعبة شطرنج حقيقية في الوقت بدون أدوار مع تبريد 5 ثوانٍ لكل قطعة والفوز بأكل الملك.",
+            brandName: "تيمبو Tempo",
+            aboutText: "ℹ️ حول",
+            aboutAria: "حول لعبة تيمبو",
+            langToggleText: "English",
+            langToggleAria: "Switch to English",
+            soundOn: "الصوت: مفعل",
+            soundOff: "الصوت: صامت",
+            restartBtn: "إعادة اللعب",
+            boardStageAria: "رقعة الشطرنج",
+            chessboardAria: "رقعة شطرنج 8 في 8",
+            squarePrefix: "مربع",
+            hudAria: "معلومات المباراة",
+            gameModeLabel: "وضع اللعب",
+            hudModeGroupAria: "اختيار وضع اللعب",
+            modeAiShort: "ضد الكمبيوتر",
+            modeOnlineShort: "أونلاين",
+            modePvpShort: "لاعبان",
+            difficultyLabel: "مستوى الصعوبة",
+            hudDiffGroupAria: "مستوى صعوبة الكمبيوتر",
+            diffEasy: "سهل",
+            diffMedium: "متوسط",
+            diffHard: "صعب",
+            gameStatusLabel: "حالة اللعبة",
+            statusPlaying: "جارية ⏸️",
+            statusPaused: "متوقفة ▶️",
+            statusEndedWhite: "انتهت · الأبيض فاز",
+            statusEndedBlack: "انتهت · الأسود فاز",
+            pauseOverlay: "متوقفة مؤقتاً ⏸️",
+            opponentLabel: "الخصم (الأسود)",
+            aiThinking: "الكمبيوتر يفكّر...",
+            aiWaiting: "بانتظار جاهزية القطع...",
+            cooldownLabel: "زمن التبريد لكل قطعة",
+            cooldownValue: "5.0 ثانية",
+            remainingLabel: "القطع المتبقية",
+            whiteLabel: "الأبيض",
+            blackLabel: "الأسود",
+            selectedLabel: "القطع المحددة حالياً",
+            whiteSelectedLabel: "مختار الأبيض",
+            blackSelectedLabel: "مختار الأسود",
+            computerAiLabel: "الكمبيوتر (AI)",
+            friendOnlineLabel: "صديقك (أونلاين)",
+            rulesTitle: "قواعد اللعب الفوري",
+            rule1:
+              "لا يوجد نظام أدوار: كلا اللاعبين يحركان قطعهما في أي لحظة بالتوازي.",
+            rule2:
+              "بعد تحريك أي قطعة تدخل في تبريد مستقل لمدة 5 ثوانٍ ولا يمكن تحريكها خلالها.",
+            rule3: "لا يوجد كش أو كش مات أو تبييت أو أخذ بالمرور أو ترقية للبيدق.",
+            rule4: "الفوز الفوري يكون بأكل ملك الخصم.",
+            startLogoAria: "شعار تيمبو Tempo",
+            startTitle: "تيمبو Tempo",
+            startSubtitle: "الأبيض لك دائماً — تحرك في أي وقت والفوز بأكل الملك.",
+            startSubtitleOnline:
+              "العب مباشرة مع صديق — المضيف يلعب بالأبيض والضيف بالأسود.",
+            chooseModeLabel: "اختر وضع اللعب",
+            startModeGroupAria: "وضع اللعب",
+            modeAiFull: "ضد الكمبيوتر",
+            modeOnlineFull: "مع صديق أونلاين",
+            modePvpFull: "لاعبان محلياً",
+            startDiffGroupAria: "مستوى الصعوبة",
+            startGameBtn: "ابدأ اللعب",
+            onlineLobbyTitle: "غرفة اللعب أونلاين",
+            connConnected: "متصل",
+            connWaiting: "بانتظار الصديق...",
+            connConnecting: "جاري الاتصال...",
+            connDisconnected: "غير متصل",
+            onlinePromptIdle:
+              "أنشئ غرفة وشارك الكود مع صديقك، أو أدخل كود الغرفة للانضمام.",
+            onlineStatusCreating: "جاري إنشاء الغرفة...",
+            onlineStatusWaiting: "في انتظار انضمام صديق...",
+            onlineStatusConnecting: "جاري الاتصال بالغرفة...",
+            onlineStatusConnected: "تم الاتصال! تبدأ المباراة الآن...",
+            createRoomBtn: "إنشاء غرفة",
+            copyCodeBtn: "نسخ",
+            copiedCodeBtn: "تم النسخ!",
+            orDivider: "أو",
+            joinCodePlaceholder: "أدخل كود الغرفة",
+            joinRoomBtn: "انضمام",
+            connectionLabel: "حالة الاتصال",
+            roomCodeLabel: "كود الغرفة",
+            yourColorLabel: "لونك",
+            sideHostWhite: "الأبيض (المضيف)",
+            sideGuestBlack: "الأسود (الضيف)",
+            roomLobbyBtn: "إعداد الغرفة / إعادة الاتصال",
+            errPeerUnavailable: "تعذر تحميل PeerJS. تحقق من اتصال الإنترنت.",
+            errInvalidCode: "أدخل كود غرفة صحيحاً من 4 إلى 6 أحرف.",
+            errRoomNotFound: "الغرفة غير موجودة أو المضيف غير متصل.",
+            errNetwork: "حدث خطأ في الاتصال، حاول مرة أخرى.",
+            errFriendLeft: "انقطع اتصال صديقك عن الغرفة.",
+            victoryWhiteTitle: "الأبيض فاز",
+            victoryBlackTitle: "الأسود فاز",
+            victoryWhiteSubtitle:
+              "تم أكل الملك الأسود وحُسمت المواجهة لصالح الأبيض.",
+            victoryBlackSubtitle:
+              "تم أكل الملك الأبيض وحُسمت المواجهة لصالح الأسود.",
+            victoryOnlineWinTitle: "لقد فزت!",
+            victoryOnlineLoseTitle: "لقد خسرت",
+            victoryOnlineWinSubtitle:
+              "نجحت في أكل ملك خصمك وحسمت المواجهة لصالحك!",
+            victoryOnlineLoseSubtitle:
+              "تم أكل ملكك! يمكنك طلب جولة جديدة من زر إعادة اللعب.",
+            playAgainBtn: "إعادة اللعب",
+            viewBoardBtn: "معاينة الرقعة",
+          },
+        };
+
+        // مراجع عناصر الواجهة
+        const appShellEl = document.querySelector(".app-shell");
+        const brandTitleEl = document.getElementById("brandTitle");
+        const boardStageEl = document.getElementById("boardStage");
+        const rankLabelsEl = document.querySelector(".rank-labels");
+        const fileLabelsEl = document.querySelector(".file-labels");
+        const chessboardEl = document.getElementById("chessboard");
+        const hudPanelEl = document.getElementById("hudPanel");
+        const hudModeGroupEl = document.getElementById("hudModeGroup");
+        const hudDiffGroupEl = document.getElementById("hudDiffGroup");
+        const startLogoEl = document.getElementById("startLogo");
+        const startTitleEl = document.getElementById("startTitle");
+        const startSubtitleEl = document.querySelector("#startBackdrop .victory-subtitle");
+        const startModeGroupEl = document.getElementById("startModeGroup");
+        const startDiffGroupEl = document.getElementById("startDiffGroup");
+        const particleCanvasEl = document.getElementById("particleCanvas");
+        const particleCtx = particleCanvasEl ? particleCanvasEl.getContext("2d") : null;
+        const whiteCountEl = document.getElementById("whiteCount");
+        const blackCountEl = document.getElementById("blackCount");
+        const gameStatusBtnEl = document.getElementById("gameStatusBtn");
+        const whiteSelectionLabelEl = document.getElementById("whiteSelectionLabel");
+        const blackSelectionLabelEl = document.getElementById("blackSelectionLabel");
+        const aboutLinkBtnEl = document.getElementById("aboutLinkBtn");
+        const langToggleBtnEl = document.getElementById("langToggleBtn");
+        const restartBtnEl = document.getElementById("restartBtn");
+        const soundToggleBtnEl = document.getElementById("soundToggleBtn");
+        const victoryBackdropEl = document.getElementById("victoryBackdrop");
+        const victoryIconEl = document.getElementById("victoryIcon");
+        const victoryTitleEl = document.getElementById("victoryTitle");
+        const victorySubtitleEl = document.getElementById("victorySubtitle");
+        const victoryRestartBtnEl = document.getElementById("victoryRestartBtn");
+        const victoryCloseBtnEl = document.getElementById("victoryCloseBtn");
+        const startBackdropEl = document.getElementById("startBackdrop");
+        const startGameBtnEl = document.getElementById("startGameBtn");
+        const startDifficultyWrapEl = document.getElementById("startDifficultyWrap");
+        const startOnlineWrapEl = document.getElementById("startOnlineWrap");
+        const hudDifficultyWrapEl = document.getElementById("hudDifficultyWrap");
+        const hudOnlineWrapEl = document.getElementById("hudOnlineWrap");
+        const aiThinkingRowEl = document.getElementById("aiThinkingRow");
+        const aiThinkingTextEl = document.getElementById("aiThinkingText");
+
+        // عناصر واجهة الأونلاين
+        const startConnBadgeEl = document.getElementById("startConnBadge");
+        const startConnBadgeTextEl = document.getElementById("startConnBadgeText");
+        const startOnlineStatusTextEl = document.getElementById("startOnlineStatusText");
+        const createRoomBtnEl = document.getElementById("createRoomBtn");
+        const hostRoomBoxEl = document.getElementById("hostRoomBox");
+        const roomCodeDisplayEl = document.getElementById("roomCodeDisplay");
+        const copyRoomCodeBtnEl = document.getElementById("copyRoomCodeBtn");
+        const joinCodeInputEl = document.getElementById("joinCodeInput");
+        const joinRoomBtnEl = document.getElementById("joinRoomBtn");
+        const onlineErrorTextEl = document.getElementById("onlineErrorText");
+        const hudConnBadgeEl = document.getElementById("hudConnBadge");
+        const hudConnBadgeTextEl = document.getElementById("hudConnBadgeText");
+        const hudRoomCodeEl = document.getElementById("hudRoomCode");
+        const hudMyColorEl = document.getElementById("hudMyColor");
+        const hudOpenLobbyBtnEl = document.getElementById("hudOpenLobbyBtn");
+
+        function updateVictoryTexts() {
+          if (!winner) return;
+          const t = TRANSLATIONS[currentLang];
+          const isWhiteWinner = winner === "white";
+          if (gameMode === "online" && onlineRole) {
+            const myColor = onlineRole === "host" ? "white" : "black";
+            const didIWin = winner === myColor;
+            victoryTitleEl.textContent = didIWin
+              ? t.victoryOnlineWinTitle
+              : t.victoryOnlineLoseTitle;
+            victorySubtitleEl.textContent = didIWin
+              ? t.victoryOnlineWinSubtitle
+              : t.victoryOnlineLoseSubtitle;
+          } else {
+            victoryTitleEl.textContent = isWhiteWinner
+              ? t.victoryWhiteTitle
+              : t.victoryBlackTitle;
+            victorySubtitleEl.textContent = isWhiteWinner
+              ? t.victoryWhiteSubtitle
+              : t.victoryBlackSubtitle;
+          }
+        }
+
+        function updateOnlineUI() {
+          const t = TRANSLATIONS[currentLang];
+          let badgeClass = "is-disconnected";
+          let badgeText = t.connDisconnected;
+          let statusText = t.onlinePromptIdle;
+
+          if (onlineStatus === "connected") {
+            badgeClass = "is-connected";
+            badgeText = t.connConnected;
+            statusText = t.onlineStatusConnected;
+          } else if (onlineStatus === "waiting") {
+            badgeClass = "is-waiting";
+            badgeText = t.connWaiting;
+            statusText = t.onlineStatusWaiting;
+          } else if (onlineStatus === "creating") {
+            badgeClass = "is-waiting";
+            badgeText = t.connConnecting;
+            statusText = t.onlineStatusCreating;
+          } else if (onlineStatus === "connecting") {
+            badgeClass = "is-waiting";
+            badgeText = t.connConnecting;
+            statusText = t.onlineStatusConnecting;
+          }
+
+          startConnBadgeEl.className = `conn-badge ${badgeClass}`;
+          startConnBadgeTextEl.textContent = badgeText;
+          hudConnBadgeEl.className = `conn-badge ${badgeClass}`;
+          hudConnBadgeTextEl.textContent = badgeText;
+          startOnlineStatusTextEl.textContent = statusText;
+
+          const showHostBox =
+            onlineRole === "host" &&
+            onlineRoomCode.length > 0 &&
+            onlineStatus !== "disconnected";
+          hostRoomBoxEl.classList.toggle("is-hidden", !showHostBox);
+          roomCodeDisplayEl.textContent = onlineRoomCode || "-----";
+          copyRoomCodeBtnEl.textContent = roomCodeCopied ? t.copiedCodeBtn : t.copyCodeBtn;
+          joinCodeInputEl.placeholder = t.joinCodePlaceholder;
+
+          onlineErrorTextEl.textContent = onlineErrorKey ? t[onlineErrorKey] || "" : "";
+
+          hudRoomCodeEl.textContent = onlineRoomCode || "—";
+          hudMyColorEl.textContent =
+            onlineRole === "host"
+              ? t.sideHostWhite
+              : onlineRole === "guest"
+                ? t.sideGuestBlack
+                : "—";
+
+          if (startSubtitleEl) {
+            startSubtitleEl.textContent =
+              gameMode === "online" ? t.startSubtitleOnline : t.startSubtitle;
+          }
+        }
+
+        function applyLanguage() {
+          const t = TRANSLATIONS[currentLang];
+          document.documentElement.lang = currentLang;
+          document.documentElement.dir = t.dir;
+          document.title = t.pageTitle;
+
+          const metaDesc = document.querySelector('meta[name="description"]');
+          if (metaDesc) metaDesc.setAttribute("content", t.pageDesc);
+          const ogTitle = document.querySelector('meta[property="og:title"]');
+          if (ogTitle) ogTitle.setAttribute("content", t.pageTitle);
+          const ogDesc = document.querySelector('meta[property="og:description"]');
+          if (ogDesc) ogDesc.setAttribute("content", t.pageDesc);
+
+          brandTitleEl.textContent = t.brandName;
+          startTitleEl.textContent = t.startTitle;
+          aboutLinkBtnEl.textContent = t.aboutText;
+          aboutLinkBtnEl.setAttribute("aria-label", t.aboutAria);
+          aboutLinkBtnEl.setAttribute("href", `about.html?lang=${currentLang}`);
+          langToggleBtnEl.textContent = t.langToggleText;
+          langToggleBtnEl.setAttribute("aria-label", t.langToggleAria);
+          soundToggleBtnEl.textContent = soundEnabled ? t.soundOn : t.soundOff;
+          restartBtnEl.textContent = t.restartBtn;
+
+          boardStageEl.setAttribute("aria-label", t.boardStageAria);
+          chessboardEl.setAttribute("aria-label", t.chessboardAria);
+          hudPanelEl.setAttribute("aria-label", t.hudAria);
+          hudModeGroupEl.setAttribute("aria-label", t.hudModeGroupAria);
+          hudDiffGroupEl.setAttribute("aria-label", t.hudDiffGroupAria);
+          startLogoEl.setAttribute("aria-label", t.startLogoAria);
+          startModeGroupEl.setAttribute("aria-label", t.startModeGroupAria);
+          startDiffGroupEl.setAttribute("aria-label", t.startDiffGroupAria);
+
+          document.querySelectorAll("[data-i18n]").forEach((el) => {
+            const key = el.dataset.i18n;
+            if (key && t[key] !== undefined) {
+              el.textContent = t[key];
+            }
+          });
+
+          if (pauseOverlayEl) {
+            pauseOverlayEl.textContent = t.pauseOverlay;
+          }
+
+          if (squareElements.length > 0) {
+            for (let row = 0; row < BOARD_SIZE; row++) {
+              for (let col = 0; col < BOARD_SIZE; col++) {
+                squareElements[row][col].setAttribute(
+                  "aria-label",
+                  `${t.squarePrefix} ${toAlgebraic(row, col)}`
+                );
+              }
+            }
+          }
+
+          aiThinkingTextEl.textContent = aiHasReadyMoves ? t.aiThinking : t.aiWaiting;
+
+          updateOnlineUI();
+          updateVictoryTexts();
+        }
+
+        // =========================================================
+        // رسومات SVG واضحة للقطع (Staunton Vectors)
+        // =========================================================
+        function getPieceSvg(type, color) {
+          const isWhite = color === "white";
+          const fill = isWhite ? "#FFFFFF" : "#1D232C";
+          const stroke = isWhite ? "#1E2530" : "#11151B";
+          const detail = isWhite ? "#1E2530" : "#CBD5E1";
+
+          switch (type) {
+            case "K":
+              return `
+                <svg class="chess-svg" viewBox="0 0 45 45" aria-hidden="true">
+                  <g fill="${fill}" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22.5 11.63V6M20 8h5" stroke="${isWhite ? stroke : "#E2E8F0"}"/>
+                    <path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"/>
+                    <path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z"/>
+                    <path d="M11.5 30c5.5-3 15.5-3 21 0M11.5 33.5c5.5-3 15.5-3 21 0M11.5 37c5.5-3 15.5-3 21 0" fill="none" stroke="${detail}"/>
+                  </g>
+                </svg>`;
+            case "Q":
+              return `
+                <svg class="chess-svg" viewBox="0 0 45 45" aria-hidden="true">
+                  <g fill="${fill}" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="6" cy="12" r="2.6"/>
+                    <circle cx="14" cy="9" r="2.6"/>
+                    <circle cx="22.5" cy="8" r="2.6"/>
+                    <circle cx="31" cy="9" r="2.6"/>
+                    <circle cx="39" cy="12" r="2.6"/>
+                    <path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26z"/>
+                    <path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z"/>
+                    <path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none" stroke="${detail}"/>
+                  </g>
+                </svg>`;
+            case "R":
+              return `
+                <svg class="chess-svg" viewBox="0 0 45 45" aria-hidden="true">
+                  <g fill="${fill}" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 39h27v-3H9v3zM12 36v-4h21v4H12zM11 14V9h4v2h5V9h5v2h5V9h4v5"/>
+                    <path d="M34 14l-3 3H14l-3-3"/>
+                    <path d="M31 17v12.5H14V17"/>
+                    <path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/>
+                    <path d="M11 14h23" fill="none" stroke="${detail}"/>
+                    <path d="M14 17h17M14 29.5h17M12.5 32.5h20" fill="none" stroke="${detail}"/>
+                  </g>
+                </svg>`;
+            case "B":
+              return `
+                <svg class="chess-svg" viewBox="0 0 45 45" aria-hidden="true">
+                  <g fill="${fill}" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.354.49-2.323.47-3-.5 1.354-1.94 3-2 3-2z"/>
+                    <path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/>
+                    <circle cx="22.5" cy="8" r="2.5"/>
+                    <path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" fill="none" stroke="${detail}"/>
+                  </g>
+                </svg>`;
+            case "N":
+              return `
+                <svg class="chess-svg" viewBox="0 0 45 45" aria-hidden="true">
+                  <g fill="${fill}" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/>
+                    <path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3"/>
+                    <circle cx="15" cy="15.5" r="0.9" fill="${detail}" stroke="none"/>
+                    <path d="M9.5 25.5a0.5 0.5 0 1 1-1 0 0.5 0.5 0 1 1 1 0z" fill="${detail}" stroke="none"/>
+                  </g>
+                </svg>`;
+            case "P":
+            default:
+              return `
+                <svg class="chess-svg" viewBox="0 0 45 45" aria-hidden="true">
+                  <path
+                    d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z"
+                    fill="${fill}"
+                    stroke="${stroke}"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                  />
+                </svg>`;
+          }
+        }
+
+        // =========================================================
+        // دوال مساعدة للإحداثيات والصوت
+        // =========================================================
+        function toAlgebraic(row, col) {
+          return `${FILES[col]}${8 - row}`;
+        }
+
+        function isInsideBoard(row, col) {
+          return row >= 0 && row < BOARD_SIZE && col >= 0 && col < BOARD_SIZE;
+        }
+
+        function playSound(kind) {
+          if (!soundEnabled) return;
+          try {
+            if (!audioCtx) {
+              const AudioContextRef = window.AudioContext || window.webkitAudioContext;
+              if (!AudioContextRef) return;
+              audioCtx = new AudioContextRef();
+            }
+            if (audioCtx.state === "suspended") {
+              audioCtx.resume();
+            }
+
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (kind === "move") {
+              osc.type = "triangle";
+              osc.frequency.setValueAtTime(240, now);
+              osc.frequency.exponentialRampToValueAtTime(140, now + 0.08);
+              gain.gain.setValueAtTime(0.12, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+              osc.start(now);
+              osc.stop(now + 0.09);
+            } else if (kind === "capture") {
+              osc.type = "sawtooth";
+              osc.frequency.setValueAtTime(180, now);
+              osc.frequency.exponentialRampToValueAtTime(75, now + 0.13);
+              gain.gain.setValueAtTime(0.14, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+              osc.start(now);
+              osc.stop(now + 0.14);
+            } else if (kind === "blocked") {
+              osc.type = "sine";
+              osc.frequency.setValueAtTime(135, now);
+              gain.gain.setValueAtTime(0.06, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+              osc.start(now);
+              osc.stop(now + 0.06);
+            } else if (kind === "victory") {
+              const notes = [392.0, 493.88, 587.33, 783.99];
+              notes.forEach((freq, idx) => {
+                const o = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                o.type = "triangle";
+                o.frequency.setValueAtTime(freq, now + idx * 0.08);
+                g.gain.setValueAtTime(0.1, now + idx * 0.08);
+                g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.35);
+                o.connect(g);
+                g.connect(audioCtx.destination);
+                o.start(now + idx * 0.08);
+                o.stop(now + idx * 0.08 + 0.36);
+              });
+            }
+          } catch {
+            // تجاهل أي قيود صوتية من المتصفح بصمت
+          }
+        }
+
+        // =========================================================
+        // 1. تهيئة الرقعة: initBoard()
+        // =========================================================
+        function createPiece(type, color) {
+          return {
+            id: nextPieceId++,
+            type,
+            color,
+            cooldownEndTime: 0,
+          };
+        }
+
+        function initBoard() {
+          // إيقاف حلقة الكمبيوتر القديمة وإلغاء الإيقاف المؤقت قبل إعادة التهيئة
+          stopAiLoop();
+          isPaused = false;
+          pauseStartTime = 0;
+          particles = [];
+          if (particleCtx && particleCanvasEl) {
+            particleCtx.clearRect(0, 0, particleCanvasEl.width, particleCanvasEl.height);
+          }
+
+          // إعادة ضبط الحالة بالكامل في الذاكرة
+          board = Array.from({ length: BOARD_SIZE }, () =>
+            Array(BOARD_SIZE).fill(null)
+          );
+          selectedByColor = { white: null, black: null };
+          lastSelectedColor = null;
+          lastMove = null;
+          gameOver = false;
+          winner = null;
+
+          const backRank = ["R", "N", "B", "Q", "K", "B", "N", "R"];
+
+          // الصفوف العليا (8 و 7 -> فهرس 0 و 1): القطع السوداء
+          for (let col = 0; col < BOARD_SIZE; col++) {
+            board[0][col] = createPiece(backRank[col], "black");
+            board[1][col] = createPiece("P", "black");
+          }
+
+          // الصفوف السفلى (2 و 1 -> فهرس 6 و 7): القطع البيضاء
+          for (let col = 0; col < BOARD_SIZE; col++) {
+            board[6][col] = createPiece("P", "white");
+            board[7][col] = createPiece(backRank[col], "white");
+          }
+
+          // إنشاء شبكة DOM لمرة واحدة إذا لم تكن منشأة
+          if (squareElements.length === 0) {
+            chessboardEl.innerHTML = "";
+            squareElements = Array.from({ length: BOARD_SIZE }, () =>
+              Array(BOARD_SIZE).fill(null)
+            );
+
+            for (let row = 0; row < BOARD_SIZE; row++) {
+              for (let col = 0; col < BOARD_SIZE; col++) {
+                const sqBtn = document.createElement("button");
+                sqBtn.type = "button";
+                const isLight = (row + col) % 2 === 0;
+                sqBtn.className = `square ${isLight ? "light" : "dark"}`;
+                sqBtn.dataset.row = String(row);
+                sqBtn.dataset.col = String(col);
+                sqBtn.setAttribute(
+                  "aria-label",
+                  `${TRANSLATIONS[currentLang].squarePrefix} ${toAlgebraic(row, col)}`
+                );
+                sqBtn.addEventListener("click", () => handleSquareClick(row, col));
+                chessboardEl.appendChild(sqBtn);
+                squareElements[row][col] = sqBtn;
+              }
+            }
+
+            captureLayerEl = document.createElement("div");
+            captureLayerEl.className = "capture-layer";
+            captureLayerEl.setAttribute("aria-hidden", "true");
+            chessboardEl.appendChild(captureLayerEl);
+
+            pauseOverlayEl = document.createElement("div");
+            pauseOverlayEl.className = "pause-overlay";
+            pauseOverlayEl.setAttribute("aria-live", "polite");
+            pauseOverlayEl.textContent = TRANSLATIONS[currentLang].pauseOverlay;
+            chessboardEl.appendChild(pauseOverlayEl);
+          } else {
+            // تفريغ المربعات وطبقة الأكل عند إعادة اللعب حتى لا تظهر تأثيرات قديمة
+            for (let row = 0; row < BOARD_SIZE; row++) {
+              for (let col = 0; col < BOARD_SIZE; col++) {
+                squareElements[row][col].innerHTML = "";
+              }
+            }
+            if (captureLayerEl) {
+              captureLayerEl.innerHTML = "";
+            }
+          }
+
+          appShellEl.classList.remove("screen-shake");
+          updatePauseUI();
+          victoryBackdropEl.classList.remove("visible");
+          renderBoard();
+          startCooldownLoop();
+
+          // بدء حلقة الكمبيوتر إذا كانت اللعبة مفعّلة في وضع AI
+          if (gameStarted && gameMode === "ai") {
+            startAiLoop();
+          }
+
+          // بث الحالة الرسمية للضيف عند بدء/إعادة تشغيل مباراة أونلاين من المضيف
+          if (gameStarted && gameMode === "online" && onlineRole === "host") {
+            broadcastOnlineState("init");
+          }
+        }
+
+        // =========================================================
+        // 2. التحقق من صحة الحركة: isValidMove(fromRow, fromCol, toRow, toCol)
+        // =========================================================
+        function isPathClear(fromRow, fromCol, toRow, toCol) {
+          const stepRow = Math.sign(toRow - fromRow);
+          const stepCol = Math.sign(toCol - fromCol);
+          let r = fromRow + stepRow;
+          let c = fromCol + stepCol;
+
+          while (r !== toRow || c !== toCol) {
+            if (board[r][c] !== null) {
+              return false;
+            }
+            r += stepRow;
+            c += stepCol;
+          }
+          return true;
+        }
+
+        function isValidMove(fromRow, fromCol, toRow, toCol) {
+          if (!isInsideBoard(fromRow, fromCol) || !isInsideBoard(toRow, toCol)) {
+            return false;
+          }
+          if (fromRow === toRow && fromCol === toCol) {
+            return false;
+          }
+
+          const piece = board[fromRow][fromCol];
+          if (!piece) {
+            return false;
+          }
+
+          // منع التحريك نهائياً أثناء الـ cooldown باستخدام timestamp
+          if (Date.now() < piece.cooldownEndTime) {
+            return false;
+          }
+
+          const target = board[toRow][toCol];
+          // لا يمكن أكل قطعة من نفس اللون
+          if (target && target.color === piece.color) {
+            return false;
+          }
+
+          const dr = toRow - fromRow;
+          const dc = toCol - fromCol;
+          const absDr = Math.abs(dr);
+          const absDc = Math.abs(dc);
+
+          switch (piece.type) {
+            case "P": {
+              const forward = piece.color === "white" ? -1 : 1;
+              const startRow = piece.color === "white" ? 6 : 1;
+
+              // حركة خطوة للأمام على مربع فارغ
+              if (dc === 0 && dr === forward && target === null) {
+                return true;
+              }
+              // حركة خطوتين للأمام في أول نقلة فقط إذا كان الطريق فارغاً
+              if (
+                dc === 0 &&
+                fromRow === startRow &&
+                dr === 2 * forward &&
+                target === null &&
+                board[fromRow + forward][fromCol] === null
+              ) {
+                return true;
+              }
+              // الأكل القطري للخصم
+              if (absDc === 1 && dr === forward && target !== null && target.color !== piece.color) {
+                return true;
+              }
+              return false;
+            }
+
+            case "N":
+              return (absDr === 2 && absDc === 1) || (absDr === 1 && absDc === 2);
+
+            case "B":
+              if (absDr !== absDc || absDr === 0) return false;
+              return isPathClear(fromRow, fromCol, toRow, toCol);
+
+            case "R":
+              if (dr !== 0 && dc !== 0) return false;
+              return isPathClear(fromRow, fromCol, toRow, toCol);
+
+            case "Q":
+              if (dr !== 0 && dc !== 0 && absDr !== absDc) return false;
+              return isPathClear(fromRow, fromCol, toRow, toCol);
+
+            case "K":
+              // الملك يتحرك مربعاً واحداً في أي اتجاه بدون قواعد كش أو تبييت
+              return Math.max(absDr, absDc) === 1;
+
+            default:
+              return false;
+          }
+        }
+
+        function getValidMovesForSquare(row, col) {
+          const moves = [];
+          const piece = board[row][col];
+          if (!piece || Date.now() < piece.cooldownEndTime) {
+            return moves;
+          }
+
+          for (let r = 0; r < BOARD_SIZE; r++) {
+            for (let c = 0; c < BOARD_SIZE; c++) {
+              if (isValidMove(row, col, r, c)) {
+                moves.push({ row: r, col: c });
+              }
+            }
+          }
+          return moves;
+        }
+
+        // =========================================================
+        // 3. بدء التبريد: startCooldown(piece)
+        // =========================================================
+        function startCooldown(piece) {
+          piece.cooldownEndTime = Date.now() + COOLDOWN_MS;
+        }
+
+        // =========================================================
+        // 4. التحقق من نهاية اللعبة: checkGameOver(capturedPiece)
+        // =========================================================
+        function checkGameOver(capturedPiece) {
+          if (capturedPiece && capturedPiece.type === "K") {
+            gameOver = true;
+            isPaused = false;
+            pauseStartTime = 0;
+            winner = capturedPiece.color === "white" ? "black" : "white";
+            selectedByColor = { white: null, black: null };
+            lastSelectedColor = null;
+            // إيقاف حلقة الكمبيوتر وتحديث زر الإيقاف فوراً عند انتهاء المباراة
+            stopAiLoop();
+            updatePauseUI();
+            triggerScreenShake();
+            showVictoryScreen(winner);
+            playSound("victory");
+            return true;
+          }
+          return false;
+        }
+
+        function showVictoryScreen(winningColor) {
+          winner = winningColor;
+          updateVictoryTexts();
+          victoryIconEl.innerHTML = getPieceSvg("K", winningColor);
+          victoryBackdropEl.classList.add("visible");
+        }
+
+        // =========================================================
+        // 5. معالجة الضغط على المربعات: handleSquareClick(row, col)
+        // =========================================================
+        function tryExecuteMoveForColor(color, toRow, toCol) {
+          const sel = selectedByColor[color];
+          if (!sel) return false;
+
+          const movingPiece = board[sel.row][sel.col];
+          if (!movingPiece || movingPiece.color !== color) {
+            selectedByColor[color] = null;
+            return false;
+          }
+
+          // التحقق الصارم من انتهاء التبريد قبل تنفيذ الحركة
+          if (Date.now() < movingPiece.cooldownEndTime) {
+            selectedByColor[color] = null;
+            playSound("blocked");
+            return false;
+          }
+
+          if (!isValidMove(sel.row, sel.col, toRow, toCol)) {
+            return false;
+          }
+
+          // في وضع الأونلاين: الضيف يرسل الحركة للمضيف للتحقق والبث الرسمي
+          if (gameMode === "online" && onlineRole === "guest") {
+            if (!onlineConn || !onlineConn.open) return false;
+            const fromRow = sel.row;
+            const fromCol = sel.col;
+            selectedByColor[color] = null;
+            if (lastSelectedColor === color) {
+              lastSelectedColor = null;
+            }
+            sendOnlineMessage({
+              type: "move_request",
+              fromRow,
+              fromCol,
+              toRow,
+              toCol,
+            });
+            renderBoard();
+            return true;
+          }
+
+          const targetPiece = board[toRow][toCol];
+
+          // تنفيذ الحركة على مصفوفة الرقعة
+          board[toRow][toCol] = movingPiece;
+          board[sel.row][sel.col] = null;
+          lastMove = {
+            fromRow: sel.row,
+            fromCol: sel.col,
+            toRow,
+            toCol,
+          };
+
+          // إزالة تحديد هذا اللون بعد إتمام الحركة
+          selectedByColor[color] = null;
+
+          // إذا تم أكل قطعة للخصم وكانت محددة لديه، نلغي تحديدها
+          if (targetPiece) {
+            const oppColor = color === "white" ? "black" : "white";
+            const oppSel = selectedByColor[oppColor];
+            if (oppSel && oppSel.row === toRow && oppSel.col === toCol) {
+              selectedByColor[oppColor] = null;
+            }
+          }
+
+          // تفعيل تبريد 5 ثوانٍ على القطعة المتحركة
+          startCooldown(movingPiece);
+
+          // فحص شرط الفوز (أكل الملك)
+          const won = checkGameOver(targetPiece);
+          if (!won) {
+            playSound(targetPiece ? "capture" : "move");
+          }
+
+          renderBoard();
+
+          if (gameMode === "online" && onlineRole === "host") {
+            broadcastOnlineState(won ? "victory" : targetPiece ? "capture" : "move");
+          }
+
+          return true;
+        }
+
+        function handleSquareClick(row, col) {
+          if (gameOver || !gameStarted || isPaused) return;
+          if (gameMode === "online" && (!onlineConn || !onlineConn.open)) return;
+
+          const clickedPiece = board[row][col];
+          const now = Date.now();
+
+          // ترتيب فحص محاولة التنفيذ: آخر لون نشط ثم اللون الآخر لدعم التفاعل المتزامن
+          const colorOrder =
+            lastSelectedColor === "black" ? ["black", "white"] : ["white", "black"];
+
+          for (const color of colorOrder) {
+            const sel = selectedByColor[color];
+            if (!sel) continue;
+
+            // الضغط على نفس القطعة المختارة يلغي اختيارها
+            if (sel.row === row && sel.col === col) {
+              selectedByColor[color] = null;
+              if (lastSelectedColor === color) {
+                const other = color === "white" ? "black" : "white";
+                lastSelectedColor = selectedByColor[other] ? other : null;
+              }
+              renderBoard();
+              return;
+            }
+
+            // محاولة نقل القطعة أو أكل قطعة الخصم
+            if (tryExecuteMoveForColor(color, row, col)) {
+              return;
+            }
+          }
+
+          // إذا لم تكن نقلة صالحة، تحقق مما إذا كان الضغط لاختيار قطعة جديدة
+          if (clickedPiece) {
+            // في وضع ضد الكمبيوتر، المستخدم يتحكم بالقطع البيضاء فقط
+            if (gameMode === "ai" && clickedPiece.color === "black") {
+              return;
+            }
+
+            // في وضع الأونلاين، كل لاعب يتحكم بلونه فقط (المضيف أبيض، الضيف أسود)
+            if (gameMode === "online") {
+              const myOnlineColor = onlineRole === "host" ? "white" : "black";
+              if (clickedPiece.color !== myOnlineColor) {
+                return;
+              }
+            }
+
+            // منع اختيار القطع التي ما زالت في فترة الـ cooldown نهائياً
+            if (now < clickedPiece.cooldownEndTime) {
+              playSound("blocked");
+              return;
+            }
+
+            selectedByColor[clickedPiece.color] = { row, col };
+            lastSelectedColor = clickedPiece.color;
+            renderBoard();
+            return;
+          }
+
+          // الضغط على مربع فارغ غير مسموح يلغي التحديد النشط
+          if (lastSelectedColor) {
+            selectedByColor[lastSelectedColor] = null;
+            const other = lastSelectedColor === "white" ? "black" : "white";
+            lastSelectedColor = selectedByColor[other] ? other : null;
+            renderBoard();
+          }
+        }
+
+        // =========================================================
+        // 6. التأثيرات البصرية ورسم الرقعة: FLIP + الجزيئات + الإيقاف المؤقت
+        // =========================================================
+        function triggerScreenShake() {
+          appShellEl.classList.remove("screen-shake");
+          void appShellEl.offsetWidth;
+          appShellEl.classList.add("screen-shake");
+        }
+
+        function spawnCapturedGhost(capturedEl, oldRect) {
+          if (!captureLayerEl || !oldRect || oldRect.width === 0) return;
+          const boardRect = chessboardEl.getBoundingClientRect();
+          const ghost = capturedEl.cloneNode(true);
+          ghost.classList.remove("cooldown-ending");
+          ghost.style.position = "absolute";
+          ghost.style.left = `${oldRect.left - boardRect.left}px`;
+          ghost.style.top = `${oldRect.top - boardRect.top}px`;
+          ghost.style.width = `${oldRect.width}px`;
+          ghost.style.height = `${oldRect.height}px`;
+          ghost.style.opacity = "1";
+          ghost.style.transform = "scale(1)";
+          ghost.style.transition = "opacity 0.15s ease-out, transform 0.15s ease-out";
+          captureLayerEl.appendChild(ghost);
+
+          void ghost.offsetWidth;
+          ghost.style.opacity = "0";
+          ghost.style.transform = "scale(0.6)";
+
+          window.setTimeout(() => {
+            if (ghost.parentNode) ghost.remove();
+          }, 170);
+        }
+
+        function syncParticleCanvasSize() {
+          if (!particleCanvasEl || !particleCtx) return null;
+          const rect = chessboardEl.getBoundingClientRect();
+          const dpr = window.devicePixelRatio || 1;
+          const targetW = Math.round(rect.width * dpr);
+          const targetH = Math.round(rect.height * dpr);
+          if (particleCanvasEl.width !== targetW || particleCanvasEl.height !== targetH) {
+            particleCanvasEl.width = targetW;
+            particleCanvasEl.height = targetH;
+          }
+          particleCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          return rect;
+        }
+
+        function spawnCaptureParticles(row, col, capturedColor) {
+          if (!particleCanvasEl || !particleCtx) return;
+          const rect = syncParticleCanvasSize();
+          if (!rect || rect.width === 0) return;
+
+          const sqSize = rect.width / BOARD_SIZE;
+          const visualRow = isBoardFlipped() ? BOARD_SIZE - 1 - row : row;
+          const visualCol = isBoardFlipped() ? BOARD_SIZE - 1 - col : col;
+          const cx = (visualCol + 0.5) * sqSize;
+          const cy = (visualRow + 0.5) * sqSize;
+          const count = 12 + Math.floor(Math.random() * 7); // 12 - 18 جزيء
+
+          if (particles.length + count > MAX_PARTICLES) {
+            particles.splice(0, particles.length + count - MAX_PARTICLES);
+          }
+
+          const palette =
+            capturedColor === "white"
+              ? ["#ffffff", "#f1f5f9", "#cbd5e1"]
+              : ["#1e293b", "#334155", "#64748b"];
+          const strokeCol = capturedColor === "white" ? "rgba(30, 41, 59, 0.35)" : "rgba(226, 232, 240, 0.4)";
+
+          for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 70 + Math.random() * 145;
+            particles.push({
+              x: cx,
+              y: cy,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 25,
+              radius: 1.5 + Math.random() * 1.5, // قطر 3 - 6px
+              color: palette[i % palette.length],
+              strokeColor: strokeCol,
+              age: 0,
+              maxLife: 580 + Math.random() * 60, // ~600ms
+            });
+          }
+
+          if (particleRafId === null) {
+            lastParticleFrameTime = performance.now();
+            particleRafId = window.requestAnimationFrame(updateParticles);
+          }
+        }
+
+        function updateParticles(timestamp) {
+          if (!particleCtx || !particleCanvasEl) {
+            particleRafId = null;
+            return;
+          }
+
+          const dtMs = Math.min(40, Math.max(0, timestamp - lastParticleFrameTime));
+          const dt = dtMs / 1000;
+          lastParticleFrameTime = timestamp;
+
+          const rect = syncParticleCanvasSize();
+          if (rect) {
+            particleCtx.clearRect(0, 0, rect.width, rect.height);
+          }
+
+          for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.age += dtMs;
+            if (p.age >= p.maxLife) {
+              particles.splice(i, 1);
+              continue;
+            }
+
+            // جاذبية خفيفة + تلاشي تدريجي
+            p.vy += 280 * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+
+            const alpha = Math.max(0, 1 - p.age / p.maxLife);
+            particleCtx.save();
+            particleCtx.globalAlpha = alpha;
+            particleCtx.beginPath();
+            particleCtx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+            particleCtx.fillStyle = p.color;
+            particleCtx.fill();
+            particleCtx.lineWidth = 0.8;
+            particleCtx.strokeStyle = p.strokeColor;
+            particleCtx.stroke();
+            particleCtx.restore();
+          }
+
+          if (particles.length > 0) {
+            particleRafId = window.requestAnimationFrame(updateParticles);
+          } else {
+            particleRafId = null;
+            if (rect) {
+              particleCtx.clearRect(0, 0, rect.width, rect.height);
+            }
+          }
+        }
+
+        function updatePieceCooldownDom(pieceWrap, piece, now) {
+          const remainingMs = Math.max(0, piece.cooldownEndTime - now);
+          if (remainingMs > 0) {
+            const progressRatio = remainingMs / COOLDOWN_MS;
+            const dropPercent = (1 - progressRatio) * 100;
+            pieceWrap.classList.add("on-cooldown");
+            if (remainingMs <= 1000) {
+              pieceWrap.classList.add("cooldown-ending");
+            } else {
+              pieceWrap.classList.remove("cooldown-ending");
+            }
+            pieceWrap.style.opacity = (0.62 + 0.38 * (1 - progressRatio)).toFixed(3);
+
+            let maskEl = pieceWrap.querySelector(".cooldown-mask");
+            let tintEl = pieceWrap.querySelector(".cooldown-tint");
+            if (!maskEl || !tintEl) {
+              maskEl = document.createElement("div");
+              maskEl.className = "cooldown-mask";
+              tintEl = document.createElement("div");
+              tintEl.className = "cooldown-tint";
+              maskEl.appendChild(tintEl);
+              pieceWrap.appendChild(maskEl);
+            }
+            tintEl.style.transform = `translateY(${dropPercent.toFixed(2)}%)`;
+            tintEl.style.opacity = (0.45 + 0.55 * progressRatio).toFixed(3);
+          } else {
+            pieceWrap.classList.remove("on-cooldown", "cooldown-ending");
+            pieceWrap.style.opacity = "";
+            const maskEl = pieceWrap.querySelector(".cooldown-mask");
+            if (maskEl) maskEl.remove();
+          }
+        }
+
+        function animateFlipMove(pieceWrap, oldRect) {
+          const newRect = pieceWrap.getBoundingClientRect();
+          const dx = oldRect.left - newRect.left;
+          const dy = oldRect.top - newRect.top;
+          if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+
+          pieceWrap.style.transition = "none";
+          pieceWrap.style.transform = `translate(${dx}px, ${dy}px)`;
+          pieceWrap.style.zIndex = "15";
+
+          // فرض إعادة الحساب لتطبيق نقطة البداية قبل الانزلاق
+          void pieceWrap.offsetWidth;
+
+          pieceWrap.style.transition = "transform 0.2s ease-out";
+          pieceWrap.style.transform = "translate(0, 0)";
+
+          const cleanup = () => {
+            pieceWrap.style.zIndex = "";
+            pieceWrap.style.transition = "";
+            pieceWrap.style.transform = "";
+          };
+          pieceWrap.addEventListener("transitionend", cleanup, { once: true });
+          window.setTimeout(cleanup, 230);
+        }
+
+        function updatePauseUI() {
+          if (pauseOverlayEl) {
+            pauseOverlayEl.classList.toggle("visible", isPaused);
+          }
+          if (gameStatusBtnEl) {
+            gameStatusBtnEl.disabled = !gameStarted || gameOver;
+            gameStatusBtnEl.setAttribute("aria-pressed", String(isPaused));
+          }
+        }
+
+        function pauseGame() {
+          if (!gameStarted || gameOver || isPaused) return;
+          isPaused = true;
+          pauseStartTime = Date.now();
+          stopAiLoop();
+          if (animationFrameId !== null) {
+            window.cancelAnimationFrame(animationFrameId);
+            animationFrameId = null;
+          }
+          updatePauseUI();
+          renderBoard();
+          if (gameMode === "online" && onlineRole === "host") {
+            broadcastOnlineState("pause");
+          }
+        }
+
+        function resumeGame() {
+          if (!gameStarted || gameOver || !isPaused) return;
+          const resumeTime = Date.now();
+          const pausedDuration = resumeTime - pauseStartTime;
+
+          // تعويض مدة التوقف في كل مؤقتات الـ cooldown النشطة
+          for (let r = 0; r < BOARD_SIZE; r++) {
+            for (let c = 0; c < BOARD_SIZE; c++) {
+              const piece = board[r][c];
+              if (piece && piece.cooldownEndTime > 0) {
+                piece.cooldownEndTime += pausedDuration;
+              }
+            }
+          }
+          if (aiNextActionTime > 0) {
+            aiNextActionTime += pausedDuration;
+          }
+
+          isPaused = false;
+          pauseStartTime = 0;
+          updatePauseUI();
+          renderBoard();
+          startCooldownLoop();
+          if (gameMode === "ai") {
+            startAiLoop(true);
+          }
+          if (gameMode === "online" && onlineRole === "host") {
+            broadcastOnlineState("resume");
+          }
+        }
+
+        function isBoardFlipped() {
+          return gameMode === "online" && onlineRole === "guest";
+        }
+
+        function syncBoardOrientation() {
+          const flipped = isBoardFlipped();
+          if (renderedBoardFlipped === flipped || squareElements.length === 0) {
+            return false;
+          }
+          renderedBoardFlipped = flipped;
+
+          if (rankLabelsEl) {
+            const rankSpans = rankLabelsEl.querySelectorAll("span");
+            for (let i = 0; i < BOARD_SIZE; i++) {
+              if (rankSpans[i]) {
+                rankSpans[i].textContent = String(flipped ? i + 1 : BOARD_SIZE - i);
+              }
+            }
+          }
+
+          if (fileLabelsEl) {
+            const fileSpans = fileLabelsEl.querySelectorAll("span");
+            for (let i = 0; i < BOARD_SIZE; i++) {
+              if (fileSpans[i]) {
+                fileSpans[i].textContent = flipped ? FILES[BOARD_SIZE - 1 - i] : FILES[i];
+              }
+            }
+          }
+
+          const rowStart = flipped ? BOARD_SIZE - 1 : 0;
+          const rowEnd = flipped ? -1 : BOARD_SIZE;
+          const rowStep = flipped ? -1 : 1;
+          const colStart = flipped ? BOARD_SIZE - 1 : 0;
+          const colEnd = flipped ? -1 : BOARD_SIZE;
+          const colStep = flipped ? -1 : 1;
+
+          for (let row = rowStart; row !== rowEnd; row += rowStep) {
+            for (let col = colStart; col !== colEnd; col += colStep) {
+              chessboardEl.appendChild(squareElements[row][col]);
+            }
+          }
+
+          if (captureLayerEl) chessboardEl.appendChild(captureLayerEl);
+          if (pauseOverlayEl) chessboardEl.appendChild(pauseOverlayEl);
+
+          return true;
+        }
+
+        function renderBoard() {
+          const now = isPaused ? pauseStartTime : Date.now();
+          const orientationChanged = syncBoardOrientation();
+
+          // التقاط مواضع القطع الحالية قبل التحديث (First في تقنية FLIP)
+          const prevPieceRects = new Map();
+          const prevSquarePieces = new Map();
+          if (!orientationChanged) {
+            for (let r = 0; r < BOARD_SIZE; r++) {
+              for (let c = 0; c < BOARD_SIZE; c++) {
+                const existingEl = squareElements[r][c].querySelector(".piece");
+                if (existingEl && existingEl.dataset.pieceId) {
+                  const rect = existingEl.getBoundingClientRect();
+                  prevPieceRects.set(existingEl.dataset.pieceId, rect);
+                  prevSquarePieces.set(`${r},${c}`, {
+                    id: existingEl.dataset.pieceId,
+                    el: existingEl,
+                    rect,
+                  });
+                }
+              }
+            }
+          }
+
+          // حساب المربعات المسموح بها للقطعة المختارة (الأولوية لآخر لون تم اختياره)
+          const activeColor =
+            lastSelectedColor && selectedByColor[lastSelectedColor]
+              ? lastSelectedColor
+              : selectedByColor.white
+                ? "white"
+                : selectedByColor.black
+                  ? "black"
+                  : null;
+
+          const validTargetsMap = new Map();
+          if (!gameOver && !isPaused && activeColor) {
+            const sel = selectedByColor[activeColor];
+            const piece = board[sel.row][sel.col];
+            if (piece && piece.color === activeColor && now >= piece.cooldownEndTime) {
+              const moves = getValidMovesForSquare(sel.row, sel.col);
+              for (const m of moves) {
+                validTargetsMap.set(`${m.row},${m.col}`, board[m.row][m.col] !== null);
+              }
+            } else {
+              selectedByColor[activeColor] = null;
+            }
+          }
+
+          let whiteTotal = 0;
+          let blackTotal = 0;
+          const pendingFlipAnimations = [];
+
+          for (let row = 0; row < BOARD_SIZE; row++) {
+            for (let col = 0; col < BOARD_SIZE; col++) {
+              const sqEl = squareElements[row][col];
+              const piece = board[row][col];
+              const isLight = (row + col) % 2 === 0;
+
+              sqEl.className = `square ${isLight ? "light" : "dark"}`;
+
+              if (
+                lastMove &&
+                ((lastMove.fromRow === row && lastMove.fromCol === col) ||
+                  (lastMove.toRow === row && lastMove.toCol === col))
+              ) {
+                sqEl.classList.add("last-move");
+              }
+
+              if (
+                selectedByColor.white &&
+                selectedByColor.white.row === row &&
+                selectedByColor.white.col === col
+              ) {
+                sqEl.classList.add("selected-white");
+              }
+
+              if (
+                selectedByColor.black &&
+                selectedByColor.black.row === row &&
+                selectedByColor.black.col === col
+              ) {
+                sqEl.classList.add("selected-black");
+              }
+
+              const targetKey = `${row},${col}`;
+              const isValidTarget = validTargetsMap.has(targetKey);
+              const isCaptureTarget = validTargetsMap.get(targetKey) === true;
+
+              if (isValidTarget) {
+                sqEl.classList.add("valid-move");
+                if (isCaptureTarget) {
+                  sqEl.classList.add("valid-capture");
+                }
+              }
+
+              const prevEntry = prevSquarePieces.get(targetKey);
+
+              if (piece) {
+                if (piece.color === "white") whiteTotal++;
+                else blackTotal++;
+
+                const remainingMs = Math.max(0, piece.cooldownEndTime - now);
+                const onCooldown = remainingMs > 0;
+                if (onCooldown) {
+                  sqEl.classList.add("has-cooldown");
+                }
+
+                if (prevEntry && prevEntry.id === String(piece.id)) {
+                  // الإبقاء على نفس العنصر لعدم مقاطعة أي أنيميشن جارٍ
+                  const dotEl = sqEl.querySelector(".valid-dot");
+                  if (dotEl) dotEl.remove();
+                  updatePieceCooldownDom(prevEntry.el, piece, now);
+                } else {
+                  // إذا كان هناك قطعة سابقة في هذا المربع، فهذا يعني أنها أُكلت
+                  if (prevEntry) {
+                    spawnCapturedGhost(prevEntry.el, prevEntry.rect);
+                    spawnCaptureParticles(
+                      row,
+                      col,
+                      prevEntry.el.dataset.pieceColor || "white"
+                    );
+                  }
+
+                  sqEl.innerHTML = "";
+                  const pieceWrap = document.createElement("div");
+                  pieceWrap.className = "piece";
+                  pieceWrap.dataset.pieceId = String(piece.id);
+                  pieceWrap.dataset.pieceColor = piece.color;
+                  pieceWrap.innerHTML = getPieceSvg(piece.type, piece.color);
+                  updatePieceCooldownDom(pieceWrap, piece, now);
+                  sqEl.appendChild(pieceWrap);
+
+                  const oldRect = prevPieceRects.get(String(piece.id));
+                  if (oldRect) {
+                    pendingFlipAnimations.push({ pieceWrap, oldRect });
+                  }
+                }
+              } else {
+                sqEl.innerHTML = "";
+                if (isValidTarget) {
+                  const dot = document.createElement("span");
+                  dot.className = "valid-dot";
+                  sqEl.appendChild(dot);
+                }
+              }
+            }
+          }
+
+          // تنفيذ FLIP (Last - Invert - Play) لجميع القطع المتحركة بالتوازي
+          for (const item of pendingFlipAnimations) {
+            animateFlipMove(item.pieceWrap, item.oldRect);
+          }
+
+          // تحديث لوحة الإحصائيات والحالة
+          whiteCountEl.textContent = String(whiteTotal);
+          blackCountEl.textContent = String(blackTotal);
+
+          const t = TRANSLATIONS[currentLang];
+          if (gameOver) {
+            gameStatusBtnEl.textContent =
+              winner === "white" ? t.statusEndedWhite : t.statusEndedBlack;
+            gameStatusBtnEl.className = "status-value status-toggle-btn is-ended";
+            gameStatusBtnEl.disabled = true;
+          } else if (isPaused) {
+            gameStatusBtnEl.textContent = t.statusPaused;
+            gameStatusBtnEl.className = "status-value status-toggle-btn is-paused";
+            gameStatusBtnEl.disabled = !gameStarted;
+          } else {
+            gameStatusBtnEl.textContent = t.statusPlaying;
+            gameStatusBtnEl.className = "status-value status-toggle-btn is-playing";
+            gameStatusBtnEl.disabled = !gameStarted;
+          }
+
+          whiteSelectionLabelEl.textContent =
+            gameMode === "online" && onlineRole === "guest"
+              ? t.friendOnlineLabel
+              : selectedByColor.white
+                ? toAlgebraic(selectedByColor.white.row, selectedByColor.white.col)
+                : "—";
+          blackSelectionLabelEl.textContent =
+            gameMode === "ai"
+              ? t.computerAiLabel
+              : gameMode === "online" && onlineRole === "host"
+                ? t.friendOnlineLabel
+                : selectedByColor.black
+                  ? toAlgebraic(selectedByColor.black.row, selectedByColor.black.col)
+                  : "—";
+
+          // تحديث إظهار حالة تفكير الكمبيوتر
+          if (gameMode === "ai" && gameStarted && !gameOver && !isPaused) {
+            aiThinkingRowEl.classList.remove("is-hidden");
+          } else {
+            aiThinkingRowEl.classList.add("is-hidden");
+          }
+        }
+
+        // =========================================================
+        // 7. حلقة التحديث السلس لمؤقتات التبريد (requestAnimationFrame)
+        // =========================================================
+        function updateCooldownVisuals() {
+          if (isPaused || gameOver) {
+            animationFrameId = null;
+            return;
+          }
+
+          const now = Date.now();
+
+          for (let row = 0; row < BOARD_SIZE; row++) {
+            for (let col = 0; col < BOARD_SIZE; col++) {
+              const piece = board[row][col];
+              const sqEl = squareElements[row][col];
+              if (!sqEl || !piece) continue;
+
+              const pieceWrap = sqEl.querySelector(".piece");
+              if (!pieceWrap) continue;
+
+              const remainingMs = piece.cooldownEndTime - now;
+              if (remainingMs > 0) {
+                sqEl.classList.add("has-cooldown");
+                updatePieceCooldownDom(pieceWrap, piece, now);
+              } else if (piece.cooldownEndTime > 0) {
+                piece.cooldownEndTime = 0;
+                sqEl.classList.remove("has-cooldown");
+                updatePieceCooldownDom(pieceWrap, piece, now);
+              }
+            }
+          }
+
+          if (!gameOver && !isPaused) {
+            animationFrameId = window.requestAnimationFrame(updateCooldownVisuals);
+          } else {
+            animationFrameId = null;
+          }
+        }
+
+        function startCooldownLoop() {
+          if (animationFrameId !== null) {
+            window.cancelAnimationFrame(animationFrameId);
+          }
+          if (!isPaused && !gameOver) {
+            animationFrameId = window.requestAnimationFrame(updateCooldownVisuals);
+          }
+        }
+
+        // =========================================================
+        // 8. ذكاء الكمبيوتر وحلقة اللعب ضد الـ AI: aiTick()
+        // =========================================================
+        const PIECE_VALUES = {
+          P: 1,
+          N: 3,
+          B: 3,
+          R: 5,
+          Q: 9,
+          K: 10000,
+        };
+
+        /** حساب تأخير رد الفعل العشوائي حسب مستوى الصعوبة */
+        function getAiReactionDelayMs() {
+          if (aiDifficulty === "easy") {
+            return 1500 + Math.random() * 1000; // 1.5 - 2.5 ثانية
+          }
+          if (aiDifficulty === "medium") {
+            return 800 + Math.random() * 700; // 0.8 - 1.5 ثانية
+          }
+          return 300 + Math.random() * 500; // صعب: 0.3 - 0.8 ثانية
+        }
+
+        /** جمع كل الحركات الصالحة للون معين باستخدام نفس دالة isValidMove */
+        function collectReadyMovesForColor(color) {
+          const moves = [];
+          const now = Date.now();
+          for (let r = 0; r < BOARD_SIZE; r++) {
+            for (let c = 0; c < BOARD_SIZE; c++) {
+              const piece = board[r][c];
+              if (!piece || piece.color !== color) continue;
+              // لا يتحرك إلا إذا انتهى وقت الـ cooldown الخاص به
+              if (now < piece.cooldownEndTime) continue;
+
+              for (let tr = 0; tr < BOARD_SIZE; tr++) {
+                for (let tc = 0; tc < BOARD_SIZE; tc++) {
+                  if (isValidMove(r, c, tr, tc)) {
+                    moves.push({
+                      fromRow: r,
+                      fromCol: c,
+                      toRow: tr,
+                      toCol: tc,
+                      piece,
+                      target: board[tr][tc],
+                    });
+                  }
+                }
+              }
+            }
+          }
+          return moves;
+        }
+
+        /** فحص ما إذا كان المربع مهدداً بقطعة للخصم (مع احترام حركة الشطرنج القياسية) */
+        function getBestAttackerValue(targetRow, targetCol, attackerColor, now) {
+          let bestPenalty = 0;
+          for (let r = 0; r < BOARD_SIZE; r++) {
+            for (let c = 0; c < BOARD_SIZE; c++) {
+              const attacker = board[r][c];
+              if (!attacker || attacker.color !== attackerColor) continue;
+
+              // نفحص التهديد الهندسي عبر نفس منطق الحركة (القطع الجاهزة أخطر)
+              const savedCooldown = attacker.cooldownEndTime;
+              const isReady = now >= savedCooldown;
+              attacker.cooldownEndTime = 0;
+              const canHit = isValidMove(r, c, targetRow, targetCol);
+              attacker.cooldownEndTime = savedCooldown;
+
+              if (canHit) {
+                const factor = isReady ? 1.0 : 0.45;
+                if (factor > bestPenalty) bestPenalty = factor;
+              }
+            }
+          }
+          return bestPenalty;
+        }
+
+        /** دالة تقييم الرقعة لصالح الأسود (مُستخدمة في المستوى الصعب) */
+        function evaluateBoardForBlack(now) {
+          let score = 0;
+          for (let r = 0; r < BOARD_SIZE; r++) {
+            for (let c = 0; c < BOARD_SIZE; c++) {
+              const p = board[r][c];
+              if (!p) continue;
+
+              const baseVal = PIECE_VALUES[p.type] || 0;
+              // أفضلية طفيفة للسيطرة على الوسط وتقدم البيادق
+              const centerDist = Math.abs(3.5 - r) + Math.abs(3.5 - c);
+              const centerBonus = p.type === "K" ? 0 : (7 - centerDist) * 0.04;
+              const pawnAdvance =
+                p.type === "P" ? (p.color === "black" ? r * 0.08 : (7 - r) * 0.08) : 0;
+
+              if (p.color === "black") {
+                score += baseVal + centerBonus + pawnAdvance;
+              } else {
+                score -= baseVal + centerBonus + pawnAdvance;
+              }
+            }
+          }
+          return score;
+        }
+
+        /** اختيار أفضل حركة واحدة للكمبيوتر حسب مستوى الصعوبة */
+        function pickBestAiMove(moves) {
+          if (moves.length === 0) return null;
+          const now = Date.now();
+
+          // أولوية قصوى في كل المستويات المتوسطة والصعبة لأكل الملك الأبيض فوراً
+          if (aiDifficulty !== "easy") {
+            const kingCapture = moves.find((m) => m.target && m.target.type === "K");
+            if (kingCapture) return kingCapture;
+          }
+
+          // 1. المستوى السهل: حركة عشوائية من المتاح
+          if (aiDifficulty === "easy") {
+            return moves[Math.floor(Math.random() * moves.length)];
+          }
+
+          // 2. المستوى المتوسط: تفضيل الأكل حسب القيمة + تقدم طفيف
+          if (aiDifficulty === "medium") {
+            let bestScore = -Infinity;
+            let bestCandidates = [];
+
+            for (const m of moves) {
+              let score = Math.random() * 0.25;
+              if (m.target) {
+                const gain = PIECE_VALUES[m.target.type] || 0;
+                const risk = PIECE_VALUES[m.piece.type] || 0;
+                score += gain * 10 - risk * 0.4;
+              } else {
+                const centerBonus =
+                  (7 - (Math.abs(3.5 - m.toRow) + Math.abs(3.5 - m.toCol))) * 0.08;
+                const forwardBonus = m.toRow > m.fromRow ? 0.18 : 0;
+                score += centerBonus + forwardBonus;
+              }
+
+              if (score > bestScore + 0.001) {
+                bestScore = score;
+                bestCandidates = [m];
+              } else if (Math.abs(score - bestScore) <= 0.001) {
+                bestCandidates.push(m);
+              }
+            }
+            return bestCandidates[Math.floor(Math.random() * bestCandidates.length)];
+          }
+
+          // 3. المستوى الصعب: تقييم Minimax بعمق 2 + حماية القطع القيّمة
+          const scoredShallow = moves.map((m) => {
+            let quick = 0;
+            if (m.target) {
+              quick += (PIECE_VALUES[m.target.type] || 0) * 10;
+            }
+            // مكافأة إضافية إذا كانت القطعة السوداء مهددة حالياً في مكانها
+            const currentDanger = getBestAttackerValue(m.fromRow, m.fromCol, "white", now);
+            if (currentDanger > 0 && m.piece.type !== "K") {
+              quick += (PIECE_VALUES[m.piece.type] || 0) * currentDanger * 3.5;
+            }
+            quick += (7 - (Math.abs(3.5 - m.toRow) + Math.abs(3.5 - m.toCol))) * 0.15;
+            return { move: m, quick };
+          });
+
+          scoredShallow.sort((a, b) => b.quick - a.quick);
+          const candidates = scoredShallow.slice(0, 18);
+
+          let bestMinimax = -Infinity;
+          let chosenMove = candidates[0].move;
+
+          for (const item of candidates) {
+            const m = item.move;
+            const savedFrom = board[m.fromRow][m.fromCol];
+            const savedTo = board[m.toRow][m.toCol];
+
+            // محاكاة نقلة الأسود
+            board[m.toRow][m.toCol] = savedFrom;
+            board[m.fromRow][m.fromCol] = null;
+
+            // تقييم أسوأ رد ممكن من الأبيض (Depth 2)
+            let worstReplyScore = evaluateBoardForBlack(now);
+            const whiteReplies = collectReadyMovesForColor("white");
+
+            if (whiteReplies.length > 0) {
+              // التركيز على أقوى ردود الأبيض (الأكل والتهديد) لتسريع الحساب
+              whiteReplies.sort((a, b) => {
+                const va = a.target ? PIECE_VALUES[a.target.type] || 0 : 0;
+                const vb = b.target ? PIECE_VALUES[b.target.type] || 0 : 0;
+                return vb - va;
+              });
+
+              const topWhiteReplies = whiteReplies.slice(0, 14);
+              for (const wr of topWhiteReplies) {
+                const wFrom = board[wr.fromRow][wr.fromCol];
+                const wTo = board[wr.toRow][wr.toCol];
+                board[wr.toRow][wr.toCol] = wFrom;
+                board[wr.fromRow][wr.fromCol] = null;
+
+                const evalAfterReply = evaluateBoardForBlack(now);
+                if (evalAfterReply < worstReplyScore) {
+                  worstReplyScore = evalAfterReply;
+                }
+
+                board[wr.fromRow][wr.fromCol] = wFrom;
+                board[wr.toRow][wr.toCol] = wTo;
+              }
+            }
+
+            // تقليل مخاطرة وضع قطعة قيّمة في مرمى قطعة بيضاء حتى لو في تبريد قريب
+            const landingDanger = getBestAttackerValue(m.toRow, m.toCol, "white", now);
+            const pieceVal = m.piece.type === "K" ? 18 : PIECE_VALUES[m.piece.type] || 0;
+            const safetyAdjust = landingDanger > 0 ? -pieceVal * landingDanger * 0.35 : 0;
+
+            const finalScore = worstReplyScore + safetyAdjust + Math.random() * 0.03;
+
+            // استعادة اللوحة الأصلية
+            board[m.fromRow][m.fromCol] = savedFrom;
+            board[m.toRow][m.toCol] = savedTo;
+
+            if (finalScore > bestMinimax) {
+              bestMinimax = finalScore;
+              chosenMove = m;
+            }
+          }
+
+          return chosenMove;
+        }
+
+        /** تنفيذ حركة للكمبيوتر باستخدام نفس قواعد التبريد وفحص الفوز */
+        function executeAiMove(move) {
+          if (!move || gameOver) return false;
+          if (!isValidMove(move.fromRow, move.fromCol, move.toRow, move.toCol)) {
+            return false;
+          }
+
+          const movingPiece = board[move.fromRow][move.fromCol];
+          const targetPiece = board[move.toRow][move.toCol];
+          if (!movingPiece || movingPiece.color !== "black") return false;
+
+          board[move.toRow][move.toCol] = movingPiece;
+          board[move.fromRow][move.fromCol] = null;
+          lastMove = {
+            fromRow: move.fromRow,
+            fromCol: move.fromCol,
+            toRow: move.toRow,
+            toCol: move.toCol,
+          };
+
+          // إذا كانت قطعة الأبيض المأكولة محددة، نلغي تحديدها
+          if (
+            targetPiece &&
+            selectedByColor.white &&
+            selectedByColor.white.row === move.toRow &&
+            selectedByColor.white.col === move.toCol
+          ) {
+            selectedByColor.white = null;
+            if (lastSelectedColor === "white") {
+              lastSelectedColor = null;
+            }
+          }
+
+          // تطبيق الـ cooldown العادي (5 ثوانٍ)
+          startCooldown(movingPiece);
+
+          if (!checkGameOver(targetPiece)) {
+            playSound(targetPiece ? "capture" : "move");
+          }
+
+          renderBoard();
+          return true;
+        }
+
+        /** حلقة الذكاء الاصطناعي المستقلة كل ~500ms */
+        function aiTick() {
+          if (gameOver || !gameStarted || gameMode !== "ai" || isPaused) {
+            return;
+          }
+
+          const now = Date.now();
+          let readyMoves = collectReadyMovesForColor("black");
+
+          if (readyMoves.length === 0) {
+            aiHasReadyMoves = false;
+            aiThinkingTextEl.textContent = TRANSLATIONS[currentLang].aiWaiting;
+            return;
+          }
+
+          aiHasReadyMoves = true;
+          aiThinkingTextEl.textContent = TRANSLATIONS[currentLang].aiThinking;
+
+          if (now < aiNextActionTime) {
+            return;
+          }
+
+          // تنفيذ الحركة الأولى الأفضل
+          const firstMove = pickBestAiMove(readyMoves);
+          if (firstMove) {
+            executeAiMove(firstMove);
+          }
+
+          // السماح بتحريك أكثر من قطعة في نفس اللحظة إذا وُجدت قطع أخرى متاحة ومفيدة
+          if (!gameOver && !isPaused && aiDifficulty !== "easy") {
+            const maxExtraMoves = aiDifficulty === "hard" ? 2 : 1;
+            for (let i = 0; i < maxExtraMoves && !gameOver && !isPaused; i++) {
+              const followUpMoves = collectReadyMovesForColor("black");
+              if (followUpMoves.length === 0) break;
+
+              // في المتوسط والصعب، نحرك قطعة ثانية إذا كان هناك أكل فوري أو فرصة تكتيكية واضحة
+              const captureMoves = followUpMoves
+                .filter((m) => m.target !== null)
+                .sort(
+                  (a, b) =>
+                    (PIECE_VALUES[b.target.type] || 0) -
+                    (PIECE_VALUES[a.target.type] || 0)
+                );
+              const extraMove =
+                captureMoves[0] ||
+                (aiDifficulty === "hard" && Math.random() < 0.45
+                  ? pickBestAiMove(followUpMoves)
+                  : null);
+
+              if (!extraMove) break;
+              executeAiMove(extraMove);
+            }
+          }
+
+          aiNextActionTime = Date.now() + getAiReactionDelayMs();
+        }
+
+        function stopAiLoop() {
+          if (aiIntervalId !== null) {
+            window.clearInterval(aiIntervalId);
+            aiIntervalId = null;
+          }
+        }
+
+        function startAiLoop(preserveNextTime = false) {
+          stopAiLoop();
+          if (gameMode !== "ai" || !gameStarted || gameOver || isPaused) return;
+          if (!preserveNextTime) {
+            aiNextActionTime = Date.now() + getAiReactionDelayMs();
+          }
+          aiIntervalId = window.setInterval(aiTick, 500);
+        }
+
+        // =========================================================
+        // 8.5. طبقة الاتصال أونلاين عبر PeerJS (Host-Authoritative)
+        // =========================================================
+        function generateRoomCode(length = 5) {
+          let code = "";
+          for (let i = 0; i < length; i++) {
+            const idx = Math.floor(Math.random() * ROOM_CODE_ALPHABET.length);
+            code += ROOM_CODE_ALPHABET[idx];
+          }
+          return code;
+        }
+
+        function getPeerConfig() {
+          return {
+            debug: 0,
+            config: {
+              iceServers: [
+                { urls: "stun:stun.l.google.com:19302" },
+                { urls: "stun:stun1.l.google.com:19302" },
+              ],
+            },
+          };
+        }
+
+        function cleanupOnlineSession() {
+          if (onlineConnectTimeoutId !== null) {
+            window.clearTimeout(onlineConnectTimeoutId);
+            onlineConnectTimeoutId = null;
+          }
+          if (onlineConn) {
+            try {
+              onlineConn.close();
+            } catch {
+              // ignore
+            }
+            onlineConn = null;
+          }
+          if (peerInstance) {
+            try {
+              peerInstance.destroy();
+            } catch {
+              // ignore
+            }
+            peerInstance = null;
+          }
+          onlineRole = null;
+          onlineRoomCode = "";
+          onlineStatus = "disconnected";
+          onlineErrorKey = "";
+          roomCodeCopied = false;
+          updateOnlineUI();
+        }
+
+        function sendOnlineMessage(payload) {
+          if (onlineConn && onlineConn.open) {
+            try {
+              onlineConn.send(payload);
+            } catch {
+              // ignore send error on closing channel
+            }
+          }
+        }
+
+        /** تسلسل الحالة الرسمية من المضيف مع تحويل وقت التبريد إلى مدة نسبية لتفادي اختلاف الساعات */
+        function serializeOnlineState(eventKind) {
+          const refTime = isPaused ? pauseStartTime : Date.now();
+          const serializedBoard = [];
+          for (let r = 0; r < BOARD_SIZE; r++) {
+            const rowArr = [];
+            for (let c = 0; c < BOARD_SIZE; c++) {
+              const p = board[r][c];
+              if (!p) {
+                rowArr.push(null);
+              } else {
+                rowArr.push({
+                  id: p.id,
+                  type: p.type,
+                  color: p.color,
+                  remainingCooldownMs: Math.max(0, p.cooldownEndTime - refTime),
+                });
+              }
+            }
+            serializedBoard.push(rowArr);
+          }
+
+          return {
+            type: "state",
+            eventKind: eventKind || "sync",
+            board: serializedBoard,
+            lastMove,
+            gameOver,
+            winner,
+            isPaused,
+            nextPieceId,
+          };
+        }
+
+        function broadcastOnlineState(eventKind) {
+          if (gameMode !== "online" || onlineRole !== "host") return;
+          sendOnlineMessage(serializeOnlineState(eventKind));
+        }
+
+        /** تطبيق الحالة الرسمية القادمة من المضيف على متصفح الضيف */
+        function applyRemoteState(msg) {
+          const wasGameOver = gameOver;
+          const guestNow = Date.now();
+
+          isPaused = Boolean(msg.isPaused);
+          pauseStartTime = isPaused ? guestNow : 0;
+          lastMove = msg.lastMove || null;
+          gameOver = Boolean(msg.gameOver);
+          winner = msg.winner || null;
+          if (typeof msg.nextPieceId === "number") {
+            nextPieceId = msg.nextPieceId;
+          }
+
+          board = Array.from({ length: BOARD_SIZE }, (_, r) =>
+            Array.from({ length: BOARD_SIZE }, (__, c) => {
+              const cell = msg.board && msg.board[r] ? msg.board[r][c] : null;
+              if (!cell) return null;
+              return {
+                id: cell.id,
+                type: cell.type,
+                color: cell.color,
+                cooldownEndTime:
+                  cell.remainingCooldownMs > 0
+                    ? guestNow + cell.remainingCooldownMs
+                    : 0,
+              };
+            })
+          );
+
+          // إزالة تحديد الضيف إذا اختفت القطعة أو دخلت في تبريد
+          if (selectedByColor.black) {
+            const sel = selectedByColor.black;
+            const p = board[sel.row][sel.col];
+            if (!p || p.color !== "black" || guestNow < p.cooldownEndTime) {
+              selectedByColor.black = null;
+              if (lastSelectedColor === "black") lastSelectedColor = null;
+            }
+          }
+          selectedByColor.white = null;
+
+          if (msg.eventKind === "init") {
+            selectedByColor = { white: null, black: null };
+            lastSelectedColor = null;
+            particles = [];
+            if (particleCtx && particleCanvasEl) {
+              particleCtx.clearRect(0, 0, particleCanvasEl.width, particleCanvasEl.height);
+            }
+            appShellEl.classList.remove("screen-shake");
+            victoryBackdropEl.classList.remove("visible");
+          }
+
+          updatePauseUI();
+          renderBoard();
+
+          if (!isPaused && !gameOver) {
+            startCooldownLoop();
+          } else if (animationFrameId !== null) {
+            window.cancelAnimationFrame(animationFrameId);
+            animationFrameId = null;
+          }
+
+          if (gameOver && !wasGameOver && winner) {
+            triggerScreenShake();
+            showVictoryScreen(winner);
+            playSound("victory");
+          } else if (msg.eventKind === "capture") {
+            playSound("capture");
+          } else if (msg.eventKind === "move") {
+            playSound("move");
+          }
+        }
+
+        /** معالجة طلب حركة قادم من الضيف على المضيف باستخدام نفس isValidMove */
+        function handleRemoteMoveRequest(msg) {
+          if (
+            gameMode !== "online" ||
+            onlineRole !== "host" ||
+            !gameStarted ||
+            gameOver ||
+            isPaused
+          ) {
+            return;
+          }
+
+          const { fromRow, fromCol, toRow, toCol } = msg;
+          if (!isInsideBoard(fromRow, fromCol) || !isInsideBoard(toRow, toCol)) {
+            broadcastOnlineState("sync");
+            return;
+          }
+
+          const movingPiece = board[fromRow][fromCol];
+          if (
+            !movingPiece ||
+            movingPiece.color !== "black" ||
+            !isValidMove(fromRow, fromCol, toRow, toCol)
+          ) {
+            broadcastOnlineState("sync");
+            return;
+          }
+
+          const targetPiece = board[toRow][toCol];
+          board[toRow][toCol] = movingPiece;
+          board[fromRow][fromCol] = null;
+          lastMove = { fromRow, fromCol, toRow, toCol };
+
+          if (
+            targetPiece &&
+            selectedByColor.white &&
+            selectedByColor.white.row === toRow &&
+            selectedByColor.white.col === toCol
+          ) {
+            selectedByColor.white = null;
+            if (lastSelectedColor === "white") {
+              lastSelectedColor = null;
+            }
+          }
+
+          startCooldown(movingPiece);
+
+          const won = checkGameOver(targetPiece);
+          if (!won) {
+            playSound(targetPiece ? "capture" : "move");
+          }
+
+          renderBoard();
+          broadcastOnlineState(won ? "victory" : targetPiece ? "capture" : "move");
+        }
+
+        function setupOnlineConnection(conn) {
+          if (onlineConn && onlineConn !== conn) {
+            try {
+              onlineConn.close();
+            } catch {
+              // ignore
+            }
+          }
+          onlineConn = conn;
+
+          conn.on("open", () => {
+            if (onlineConnectTimeoutId !== null) {
+              window.clearTimeout(onlineConnectTimeoutId);
+              onlineConnectTimeoutId = null;
+            }
+            onlineStatus = "connected";
+            onlineErrorKey = "";
+            gameMode = "online";
+            gameStarted = true;
+            startBackdropEl.classList.remove("visible");
+            syncModeAndDifficultyUI();
+            updateOnlineUI();
+
+            if (onlineRole === "host") {
+              initBoard();
+            } else {
+              // الضيف يهيئ الرقعة المحلية بانتظار لقطة الحالة الأولى من المضيف
+              initBoard();
+              sendOnlineMessage({ type: "hello" });
+            }
+          });
+
+          conn.on("data", (data) => {
+            if (!data || typeof data !== "object") return;
+            if (onlineRole === "host") {
+              if (data.type === "move_request") {
+                handleRemoteMoveRequest(data);
+              } else if (data.type === "restart_request") {
+                initBoard();
+              } else if (data.type === "toggle_pause") {
+                if (!gameOver && gameStarted) {
+                  if (isPaused) resumeGame();
+                  else pauseGame();
+                }
+              } else if (data.type === "hello") {
+                broadcastOnlineState("init");
+              }
+            } else if (onlineRole === "guest") {
+              if (data.type === "state") {
+                applyRemoteState(data);
+              }
+            }
+          });
+
+          const handleDisconnect = () => {
+            if (onlineConn !== conn) return;
+            onlineConn = null;
+            onlineStatus = "disconnected";
+            onlineErrorKey = "errFriendLeft";
+            updateOnlineUI();
+          };
+
+          conn.on("close", handleDisconnect);
+          conn.on("error", () => {
+            if (onlineStatus !== "connected") {
+              onlineErrorKey = "errRoomNotFound";
+            } else {
+              onlineErrorKey = "errFriendLeft";
+            }
+            onlineStatus = "disconnected";
+            updateOnlineUI();
+          });
+        }
+
+        function startHostRoom(retryCount = 0) {
+          if (typeof window.Peer === "undefined") {
+            onlineErrorKey = "errPeerUnavailable";
+            updateOnlineUI();
+            return;
+          }
+
+          cleanupOnlineSession();
+          const code = generateRoomCode(5);
+          onlineRole = "host";
+          onlineRoomCode = code;
+          onlineStatus = "creating";
+          onlineErrorKey = "";
+          updateOnlineUI();
+
+          const peer = new window.Peer(PEER_ID_PREFIX + code, getPeerConfig());
+          peerInstance = peer;
+
+          peer.on("open", () => {
+            if (peerInstance !== peer) return;
+            onlineStatus = "waiting";
+            onlineErrorKey = "";
+            updateOnlineUI();
+          });
+
+          peer.on("connection", (conn) => {
+            if (peerInstance !== peer) return;
+            if (onlineConn && onlineConn.open) {
+              conn.close();
+              return;
+            }
+            setupOnlineConnection(conn);
+          });
+
+          peer.on("error", (err) => {
+            if (peerInstance !== peer) return;
+            if (err && err.type === "unavailable-id" && retryCount < 3) {
+              startHostRoom(retryCount + 1);
+              return;
+            }
+            onlineStatus = "disconnected";
+            onlineErrorKey = "errNetwork";
+            updateOnlineUI();
+          });
+        }
+
+        function joinFriendRoom(rawCode) {
+          if (typeof window.Peer === "undefined") {
+            onlineErrorKey = "errPeerUnavailable";
+            updateOnlineUI();
+            return;
+          }
+
+          const cleanCode = String(rawCode || "")
+            .trim()
+            .toUpperCase()
+            .replace(/[^A-Z0-9]/g, "");
+
+          if (cleanCode.length < 4 || cleanCode.length > 6) {
+            onlineErrorKey = "errInvalidCode";
+            updateOnlineUI();
+            return;
+          }
+
+          cleanupOnlineSession();
+          onlineRole = "guest";
+          onlineRoomCode = cleanCode;
+          onlineStatus = "connecting";
+          onlineErrorKey = "";
+          updateOnlineUI();
+
+          const peer = new window.Peer(getPeerConfig());
+          peerInstance = peer;
+
+          onlineConnectTimeoutId = window.setTimeout(() => {
+            if (onlineStatus !== "connected") {
+              cleanupOnlineSession();
+              onlineErrorKey = "errRoomNotFound";
+              updateOnlineUI();
+            }
+          }, 10000);
+
+          peer.on("open", () => {
+            if (peerInstance !== peer) return;
+            const conn = peer.connect(PEER_ID_PREFIX + cleanCode, {
+              reliable: true,
+            });
+            setupOnlineConnection(conn);
+          });
+
+          peer.on("error", (err) => {
+            if (peerInstance !== peer) return;
+            if (onlineConnectTimeoutId !== null) {
+              window.clearTimeout(onlineConnectTimeoutId);
+              onlineConnectTimeoutId = null;
+            }
+            onlineStatus = "disconnected";
+            onlineErrorKey =
+              err && err.type === "peer-unavailable" ? "errRoomNotFound" : "errNetwork";
+            updateOnlineUI();
+          });
+        }
+
+        /** مزامنة أزرار الوضع والصعوبة في شاشة البداية ولوحة المعلومات */
+        function syncModeAndDifficultyUI() {
+          document.querySelectorAll("[data-start-mode], [data-hud-mode]").forEach((btn) => {
+            const val = btn.dataset.startMode || btn.dataset.hudMode;
+            btn.classList.toggle("active", val === gameMode);
+          });
+
+          document.querySelectorAll("[data-start-diff], [data-hud-diff]").forEach((btn) => {
+            const val = btn.dataset.startDiff || btn.dataset.hudDiff;
+            btn.classList.toggle("active", val === aiDifficulty);
+          });
+
+          const isAi = gameMode === "ai";
+          const isOnline = gameMode === "online";
+
+          startDifficultyWrapEl.classList.toggle("is-hidden", !isAi);
+          hudDifficultyWrapEl.classList.toggle("is-hidden", !isAi);
+          startOnlineWrapEl.classList.toggle("is-hidden", !isOnline);
+          startGameBtnEl.classList.toggle("is-hidden", isOnline);
+          hudOnlineWrapEl.classList.toggle("is-hidden", !isOnline);
+          updateOnlineUI();
+        }
+
+        // =========================================================
+        // 9. ربط أزرار التحكم وتشغيل اللعبة
+        // =========================================================
+        document.querySelectorAll("[data-start-mode]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const nextMode = btn.dataset.startMode;
+            if (gameMode === "online" && nextMode !== "online") {
+              cleanupOnlineSession();
+            }
+            gameMode = nextMode;
+            syncModeAndDifficultyUI();
+          });
+        });
+
+        document.querySelectorAll("[data-start-diff]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            aiDifficulty = btn.dataset.startDiff;
+            syncModeAndDifficultyUI();
+          });
+        });
+
+        document.querySelectorAll("[data-hud-mode]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const nextMode = btn.dataset.hudMode;
+            if (nextMode === "online") {
+              stopAiLoop();
+              gameMode = "online";
+              if (onlineStatus !== "connected") {
+                gameStarted = false;
+                startBackdropEl.classList.add("visible");
+              }
+              syncModeAndDifficultyUI();
+              return;
+            }
+            if (nextMode === gameMode && gameStarted) return;
+            cleanupOnlineSession();
+            gameMode = nextMode;
+            gameStarted = true;
+            startBackdropEl.classList.remove("visible");
+            syncModeAndDifficultyUI();
+            initBoard();
+          });
+        });
+
+        document.querySelectorAll("[data-hud-diff]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const nextDiff = btn.dataset.hudDiff;
+            if (nextDiff === aiDifficulty && gameStarted) return;
+            aiDifficulty = nextDiff;
+            gameStarted = true;
+            startBackdropEl.classList.remove("visible");
+            syncModeAndDifficultyUI();
+            initBoard();
+          });
+        });
+
+        createRoomBtnEl.addEventListener("click", () => {
+          startHostRoom(0);
+        });
+
+        copyRoomCodeBtnEl.addEventListener("click", () => {
+          if (!onlineRoomCode) return;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(onlineRoomCode).catch(() => {});
+          }
+          roomCodeCopied = true;
+          updateOnlineUI();
+          window.setTimeout(() => {
+            roomCodeCopied = false;
+            updateOnlineUI();
+          }, 1500);
+        });
+
+        joinRoomBtnEl.addEventListener("click", () => {
+          joinFriendRoom(joinCodeInputEl.value);
+        });
+
+        joinCodeInputEl.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            joinFriendRoom(joinCodeInputEl.value);
+          }
+        });
+
+        hudOpenLobbyBtnEl.addEventListener("click", () => {
+          gameMode = "online";
+          syncModeAndDifficultyUI();
+          startBackdropEl.classList.add("visible");
+        });
+
+        startGameBtnEl.addEventListener("click", () => {
+          if (gameMode === "online") return;
+          gameStarted = true;
+          startBackdropEl.classList.remove("visible");
+          syncModeAndDifficultyUI();
+          initBoard();
+        });
+
+        gameStatusBtnEl.addEventListener("click", () => {
+          if (gameOver || !gameStarted) return;
+          if (gameMode === "online" && onlineRole === "guest") {
+            sendOnlineMessage({ type: "toggle_pause" });
+            return;
+          }
+          if (isPaused) {
+            resumeGame();
+          } else {
+            pauseGame();
+          }
+        });
+
+        appShellEl.addEventListener("animationend", (event) => {
+          if (event.animationName === "shake") {
+            appShellEl.classList.remove("screen-shake");
+          }
+        });
+
+        function handleRestartAction() {
+          if (gameMode === "online") {
+            if (onlineRole === "guest") {
+              if (onlineConn && onlineConn.open) {
+                sendOnlineMessage({ type: "restart_request" });
+              } else {
+                startBackdropEl.classList.add("visible");
+              }
+              return;
+            }
+            if (onlineRole === "host" && onlineConn && onlineConn.open) {
+              gameStarted = true;
+              startBackdropEl.classList.remove("visible");
+              initBoard();
+              return;
+            }
+            startBackdropEl.classList.add("visible");
+            return;
+          }
+          gameStarted = true;
+          startBackdropEl.classList.remove("visible");
+          initBoard();
+        }
+
+        restartBtnEl.addEventListener("click", handleRestartAction);
+        victoryRestartBtnEl.addEventListener("click", handleRestartAction);
+
+        victoryCloseBtnEl.addEventListener("click", () => {
+          victoryBackdropEl.classList.remove("visible");
+        });
+
+        langToggleBtnEl.addEventListener("click", () => {
+          currentLang = currentLang === "en" ? "ar" : "en";
+          applyLanguage();
+          renderBoard();
+        });
+
+        soundToggleBtnEl.addEventListener("click", () => {
+          soundEnabled = !soundEnabled;
+          const t = TRANSLATIONS[currentLang];
+          soundToggleBtnEl.textContent = soundEnabled ? t.soundOn : t.soundOff;
+          soundToggleBtnEl.setAttribute("aria-pressed", String(soundEnabled));
+        });
+
+        window.addEventListener("beforeunload", cleanupOnlineSession);
+
+        // تهيئة أولية للرقعة والواجهة في انتظار ضغط "ابدأ اللعب"
+        applyLanguage();
+        syncModeAndDifficultyUI();
+        initBoard();
+      })();
+    </script>
+  </body>
+</html>

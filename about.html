@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About - Tempo Chess</title>
+    <meta name="description" content="About Tempo Chess — a real-time chess game with a 5-second cooldown per piece." />
+
+    <!-- ✅ CSP صارم: لا inline styles، لا inline scripts -->
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none';
+                 style-src 'self';
+                 script-src 'self';
+                 img-src 'self' data:;
+                 base-uri 'none';
+                 form-action 'none';
+                 frame-ancestors 'none';
+                 object-src 'none';" />
+
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Ccircle cx='100' cy='100' r='95' fill='%2316213e' stroke='%23c9a227' stroke-width='6'/%3E%3Cpath d='M65 50 H135 L100 100 L135 150 H65 L100 100 Z' fill='%23f6c667'/%3E%3C/svg%3E" />
+
+    <!-- ✅ استايل خارجي -->
+    <link rel="stylesheet" href="css/about.css" />
+</head>
+<body>
+
+    <main class="container">
+        <div class="top-bar">
+            <button type="button" id="aboutLangBtn" class="lang-btn" aria-label="Switch language">العربية</button>
+        </div>
+
+        <h1 id="pageHeading">♟️ Tempo Chess</h1>
+
+        <h2 id="ideaHeading">💡 Game Concept</h2>
+        <p id="ideaText"></p>
+
+        <h2 id="devHeading">👨‍💻 About the Developer</h2>
+        <p id="devText"></p>
+
+        <h2 id="contactHeading">✉️ Contact Me</h2>
+        <p id="contactIntro"></p>
+        <div class="contact-box">
+            <p id="contactLabel" class="contact-label"></p>
+            <a href="https://forms.gle/E2gKvcvypgUXhebbA"
+               target="_blank"
+               rel="noopener noreferrer">https://forms.gle/E2gKvcvypgUXhebbA</a>
+        </div>
+
+        <a id="backBtn" href="index.html" class="btn-back">Back to Game 🎮</a>
+    </main>
+
+    <!-- ✅ سكريبت خارجي كـ module -->
+    <script type="module" src="js/about.js"></script>
+</body>
+</html>
